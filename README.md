@@ -70,6 +70,30 @@ Prerequisites for development:
 - .NET 10 SDK 
 - Docker (Phase 3)
 
+### Run everything with Docker Compose (recommended)
+
+Docker Compose starts two containers: `web` (the application) and `db` (SQL Server 2022 Developer edition, data kept in a named volume).
+
+1. Create your local settings file and choose a password (replace the placeholder in both lines of `.env`):
+
+   ```
+   cp .env.example .env
+   ```
+
+   On Windows PowerShell: `Copy-Item .env.example .env`. The `.env` file is git-ignored; never commit it.
+
+2. Build and start the stack:
+
+   ```
+   docker compose up --build
+   ```
+
+   The web container waits until SQL Server is healthy, then applies the migrations and adds the sample data (Development environment only).
+
+3. Open http://localhost:8080
+
+Stop with `Ctrl+C` (or `docker compose down`). `docker compose down -v` also deletes the database volume.
+
 ### Create the database with a local SQL Server
 
 1. Install the EF Core command-line tool (once):
@@ -106,7 +130,7 @@ Prerequisites for development:
    dotnet run
    ```
 
-   In the Development environment the application adds sample found items on startup (only when the table is empty).
+   In the Development environment the application also applies any missing migrations on startup and adds sample found items (only when the table is empty).
 
 ## Team Workflow
 

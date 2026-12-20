@@ -33,11 +33,12 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 var app = builder.Build();
 
-// Development only: add sample data (the database must already be created with `dotnet ef database update`).
+// Development only: create/update the database with the migrations, then add sample data.
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<LaqeethaDbContext>();
+    await db.Database.MigrateAsync();
     await DevelopmentSeeder.SeedAsync(db);
 }
 
