@@ -1,4 +1,6 @@
 using Laqeetha.Web.DataAccess.Context;
+using Laqeetha.Web.DataAccess.Repositories;
+using Laqeetha.Web.DataAccess.Repositories.Interfaces;
 using Laqeetha.Web.DataAccess.Seed;
 using Laqeetha.Web.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +21,15 @@ builder.Services.AddIdentityCore<User>(options =>
     })
     .AddRoles<AppRole>()
     .AddEntityFrameworkStores<LaqeethaDbContext>();
+
+// Repositories and unit of work: one instance per HTTP request (same DbContext).
+builder.Services.AddScoped<ILostReportRepository, LostReportRepository>();
+builder.Services.AddScoped<IFoundItemRepository, FoundItemRepository>();
+builder.Services.AddScoped<IClaimRepository, ClaimRepository>();
+builder.Services.AddScoped<IHandoverRepository, HandoverRepository>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<IAuthorizedOfficerRepository, AuthorizedOfficerRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 var app = builder.Build();
 
