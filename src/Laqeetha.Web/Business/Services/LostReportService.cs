@@ -47,6 +47,13 @@ public class LostReportService : ILostReportService
         return ToResponse(report);
     }
 
+    // FR-07. The controller allows Students only; only the caller's reports are returned, newest first.
+    public async Task<ListResponse<LostReportResponse>> GetMyReportsAsync()
+    {
+        var reports = await _lostReports.GetByOwnerAsync(_currentUser.UserId);
+        return new ListResponse<LostReportResponse>(reports.Select(ToResponse).ToList());
+    }
+
     // BR-05: mandatory fields, text limits, and a date lost that is not in the future (campus date).
     // All problems are returned together: 400 VALIDATION_FAILED with one message per field.
     private void Validate(LostReportRequest request)

@@ -26,4 +26,12 @@ public class LostReportsController : ControllerBase
         var report = await _lostReportService.CreateAsync(request);
         return Created($"/api/lost-reports/{report.Id}", report);
     }
+
+    // EP-06: GET /api/lost-reports/my -> 200 { items } with the caller's reports, newest first. Students only.
+    [HttpGet("my")]
+    [Authorize(Policy = Policies.StudentOnly)]
+    public async Task<IActionResult> GetMine()
+    {
+        return Ok(await _lostReportService.GetMyReportsAsync());
+    }
 }
