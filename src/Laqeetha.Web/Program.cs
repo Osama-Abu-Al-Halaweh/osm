@@ -1,3 +1,4 @@
+using Laqeetha.Web.Business.Factories;
 using Laqeetha.Web.Business.Services;
 using Laqeetha.Web.Business.Services.Interfaces;
 using Laqeetha.Web.Controllers;
@@ -126,6 +127,9 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Business services.
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ILostReportService, LostReportService>();
+
+// Factories (Factory pattern): NotificationFactory builds the claim notifications.
+builder.Services.AddScoped<INotificationFactory, NotificationFactory>();
 
 // The logged-in caller, read from the cookie claims of the current request.
 builder.Services.AddHttpContextAccessor();
