@@ -10,6 +10,9 @@ var builder = WebApplication.CreateBuilder(args);
 // MVC: controllers with Razor views (pages) and API controllers under /api.
 builder.Services.AddControllersWithViews();
 
+// Clock: code that needs the current time asks for TimeProvider, so tests can replace it with a test clock.
+builder.Services.AddSingleton(TimeProvider.System);
+
 // Database: SQL Server through EF Core.
 builder.Services.AddDbContext<LaqeethaDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
