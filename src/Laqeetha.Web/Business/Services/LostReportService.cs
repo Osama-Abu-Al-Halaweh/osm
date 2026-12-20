@@ -87,6 +87,18 @@ public class LostReportService : ILostReportService
         return ToResponse(report);
     }
 
+    // FR-09 / EP-10. The controller allows Students only.
+    // 404 missing -> 403 not the owner -> 409 REPORT_RESOLVED (a Resolved report stays).
+    public async Task DeleteAsync(int lostReportId)
+    {
+        var report = await FindAsync(lostReportId);
+        CheckOwner(report);
+        CheckOpen(report);
+
+        _lostReports.Remove(report);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     // 404 NOT_FOUND when the report does not exist.
     private async Task<LostReport> FindAsync(int lostReportId)
     {

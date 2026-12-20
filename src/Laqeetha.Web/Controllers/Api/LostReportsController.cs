@@ -51,4 +51,13 @@ public class LostReportsController : ControllerBase
     {
         return Ok(await _lostReportService.UpdateAsync(id, request));
     }
+
+    // EP-10: DELETE /api/lost-reports/{id} -> 204 No Content while Open. Owner Student only.
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = Policies.StudentOnly)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await _lostReportService.DeleteAsync(id);
+        return NoContent();
+    }
 }

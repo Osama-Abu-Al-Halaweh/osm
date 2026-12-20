@@ -16,4 +16,7 @@ public interface ILostReportService
 
     // FR-08: the owner Student edits the report while it is Open.
     Task<LostReportResponse> UpdateAsync(int lostReportId, LostReportRequest request);
+
+    // FR-09: the owner Student deletes the report while it is Open.
+    Task DeleteAsync(int lostReportId);
 }
