@@ -19,6 +19,18 @@ public class AccountController : Controller
         return View();
     }
 
+    // GET /Account/Login (PG-02). Anonymous only: a logged-in user goes to their landing page.
+    [AllowAnonymous]
+    public IActionResult Login()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return Redirect(LandingPage());
+        }
+
+        return View();
+    }
+
     // The landing page of the logged-in user's role: Student -> found items catalog, Officer -> management.
     private string LandingPage()
     {

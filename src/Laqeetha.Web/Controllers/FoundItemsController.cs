@@ -1,0 +1,22 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Laqeetha.Web.Controllers;
+
+// Found item pages. Not logged in -> redirect to the login page; wrong role -> access denied page.
+public class FoundItemsController : Controller
+{
+    // GET /FoundItems (PG-03): the Student landing page (the catalog is built in a later story).
+    [Authorize(Policy = Policies.StudentOnly)]
+    public IActionResult Index()
+    {
+        return View();
+    }
+
+    // GET /FoundItems/Manage (PG-10): the Security Officer landing page (built in a later story).
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public IActionResult Manage()
+    {
+        return View();
+    }
+}

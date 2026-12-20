@@ -1,0 +1,30 @@
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<h1>Log in</h1>
+
+@* novalidate: the page shows its own messages next to the fields. *@
+<form id="login-form" class="card" novalidate>
+    <p data-form-message hidden></p>
+
+    <div class="form-field">
+        <label for="login-email">Email</label>
+        <input id="login-email" name="email" type="email" required />
+        <span class="field-error" data-error-for="email"></span>
+    </div>
+
+    <div class="form-field">
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" required />
+        <span class="field-error" data-error-for="password"></span>
+    </div>
+
+    <button type="submit" class="btn">Log in</button>
+</form>
+
+<p>No account yet? <a href="/Account/Register">Register</a></p>
+
+@section Scripts {
+    <script src="~/js/login.js" asp-append-version="true"></script>
+}
