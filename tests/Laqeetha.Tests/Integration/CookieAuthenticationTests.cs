@@ -15,7 +15,7 @@ public class CookieAuthenticationTests : IntegrationTestBase
     {
         var client = AuthenticationHelper.CreateClient(Factory);
 
-        var response = await client.GetAsync("/api/test/protected");
+        var response = await client.GetAsync("/api/lost-reports/my");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Null(response.Headers.Location);
@@ -59,11 +59,11 @@ public class CookieAuthenticationTests : IntegrationTestBase
         var client = await AuthenticationHelper.LoginAsStudentAsync(Factory);
 
         Factory.Clock.Advance(TimeSpan.FromMinutes(29));
-        var first = await client.GetAsync("/api/test/protected");
+        var first = await client.GetAsync("/api/lost-reports/my");
 
         // 58 minutes after login, but only 29 idle minutes since the last request.
         Factory.Clock.Advance(TimeSpan.FromMinutes(29));
-        var second = await client.GetAsync("/api/test/protected");
+        var second = await client.GetAsync("/api/lost-reports/my");
 
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
@@ -75,7 +75,7 @@ public class CookieAuthenticationTests : IntegrationTestBase
         var client = await AuthenticationHelper.LoginAsStudentAsync(Factory);
 
         Factory.Clock.Advance(TimeSpan.FromMinutes(30).Add(TimeSpan.FromSeconds(1)));
-        var response = await client.GetAsync("/api/test/protected");
+        var response = await client.GetAsync("/api/lost-reports/my");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("UNAUTHENTICATED", await ReadCodeAsync(response));

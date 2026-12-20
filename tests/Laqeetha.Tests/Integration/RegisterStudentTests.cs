@@ -43,7 +43,7 @@ public class RegisterStudentTests : IntegrationTestBase
         // No automatic login (API-D10): no authentication cookie, and a protected endpoint still returns 401.
         Assert.False(response.Headers.TryGetValues("Set-Cookie", out var cookies)
             && cookies.Any(c => c.StartsWith("Laqeetha.Auth=")));
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/test/protected")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/lost-reports/my")).StatusCode);
 
         // Stored with the Student role, no Employee Number, and the password only as a hash.
         using var scope = Factory.Services.CreateScope();

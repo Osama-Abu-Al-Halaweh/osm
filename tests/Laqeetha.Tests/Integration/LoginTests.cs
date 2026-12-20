@@ -97,7 +97,7 @@ public class LoginTests : IntegrationTestBase
         await TestUsers.CreateStudentAsync(Factory);
         var client = await AuthenticationHelper.CreateAuthenticatedClientAsync(Factory, "student@test.ppu.edu", TestUsers.Password);
 
-        var response = await client.GetAsync("/api/test/protected");
+        var response = await client.GetAsync("/api/lost-reports/my");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

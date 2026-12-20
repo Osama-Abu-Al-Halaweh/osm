@@ -30,10 +30,10 @@ public class LogoutTests : IntegrationTestBase
     {
         await TestUsers.CreateStudentAsync(Factory);
         var client = await AuthenticationHelper.CreateAuthenticatedClientAsync(Factory, "student@test.ppu.edu", TestUsers.Password);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/test/protected")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/lost-reports/my")).StatusCode);
 
         await AntiforgeryHelper.PostJsonAsync(client, Url);
-        var response = await client.GetAsync("/api/test/protected");
+        var response = await client.GetAsync("/api/lost-reports/my");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("UNAUTHENTICATED", (await ApiErrorReader.ReadAsync(response)).Code);

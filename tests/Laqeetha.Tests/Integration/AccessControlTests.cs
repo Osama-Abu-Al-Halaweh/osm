@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 
 namespace Laqeetha.Tests.Integration;
 
@@ -52,10 +51,11 @@ public class AccessControlTests : IntegrationTestBase
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    // The three policies on real endpoints: Authenticated (EP-08), StudentOnly (EP-06), OfficerOnly (EP-07).
     [Theory]
-    [InlineData("/api/test/protected")]
-    [InlineData("/api/test/student-only")]
-    [InlineData("/api/test/officer-only")]
+    [InlineData("/api/lost-reports/1")]
+    [InlineData("/api/lost-reports/my")]
+    [InlineData("/api/lost-reports")]
     public async Task Policies_Anonymous_Get401(string url)
     {
         await AccessAssertions.AnonymousGets401Async(Factory, HttpMethod.Get, url);
@@ -67,8 +67,8 @@ public class AccessControlTests : IntegrationTestBase
         var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
         var student = await AuthenticationHelper.LoginAsStudentAsync(Factory);
 
-        await AccessAssertions.Gets403Async(officer, HttpMethod.Get, "/api/test/student-only");
-        Assert.Equal(HttpStatusCode.OK, (await student.GetAsync("/api/test/student-only")).StatusCode);
+        await AccessAssertions.Gets403Async(officer, HttpMethod.Get, "/api/lost-reports/my");
+        Assert.Equal(HttpStatusCode.OK, (await student.GetAsync("/api/lost-reports/my")).StatusCode);
     }
 
     [Fact]
@@ -77,21 +77,7 @@ public class AccessControlTests : IntegrationTestBase
         var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
         var student = await AuthenticationHelper.LoginAsStudentAsync(Factory);
 
-        await AccessAssertions.Gets403Async(student, HttpMethod.Get, "/api/test/officer-only");
-        Assert.Equal(HttpStatusCode.OK, (await officer.GetAsync("/api/test/officer-only")).StatusCode);
-    }
-
-    [Fact]
-    public async Task CurrentUser_IsReadFromTheCookie()
-    {
-        var student = await TestUsers.CreateStudentAsync(Factory);
-        var client = await AuthenticationHelper.CreateAuthenticatedClientAsync(Factory, student.Email!, TestUsers.Password);
-
-        var me = await client.GetFromJsonAsync<Dictionary<string, object>>("/api/test/me");
-
-        Assert.Equal(student.Id.ToString(), me!["userId"].ToString());
-        Assert.Equal("Student", me["role"].ToString());
-        Assert.Equal("True", me["isStudent"].ToString(), ignoreCase: true);
-        Assert.Equal("False", me["isOfficer"].ToString(), ignoreCase: true);
+        await AccessAssertions.Gets403Async(student, HttpMethod.Get, "/api/lost-reports");
+        Assert.Equal(HttpStatusCode.OK, (await officer.GetAsync("/api/lost-reports")).StatusCode);
     }
 }

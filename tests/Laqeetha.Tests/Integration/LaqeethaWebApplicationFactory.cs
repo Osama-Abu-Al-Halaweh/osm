@@ -46,9 +46,6 @@ public class LaqeethaWebApplicationFactory : WebApplicationFactory<Program>, IAs
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
-
-            // Adds the test-only endpoints (TestEndpointsController) of this test project.
-            services.AddControllers().AddApplicationPart(typeof(LaqeethaWebApplicationFactory).Assembly);
         });
     }
 
