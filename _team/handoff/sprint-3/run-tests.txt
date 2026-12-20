@@ -1,0 +1,5 @@
+# Run the tests (one line, PowerShell, from your Laqeetha folder, after: docker compose up -d db).
+# Replace <YOUR_ENV_PASSWORD> with the MSSQL_SA_PASSWORD value from your .env file.
+# IMPORTANT: remove the < > brackets too. Example: Password=MyPass_123; (not Password=<MyPass_123>;)
+# If your folder is not called Laqeetha, run docker network ls and use the name ending in _default instead of laqeetha_default.
+docker run --rm --network laqeetha_default -v "${PWD}:/repo:ro" -v laqeetha-nuget:/root/.nuget/packages -e "ConnectionStrings__TestConnection=Server=db,1433;Database=LaqeethaTestDb;User Id=sa;Password=<YOUR_ENV_PASSWORD>;TrustServerCertificate=True" mcr.microsoft.com/dotnet/sdk:10.0 sh -c "mkdir /w && cd /repo && tar --exclude=bin --exclude=obj --exclude=.git -cf - . | tar -xf - -C /w && cd /w && dotnet test Laqeetha.slnx"

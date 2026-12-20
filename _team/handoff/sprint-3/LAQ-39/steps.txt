@@ -1,0 +1,25 @@
+# LAQ-39: Login page and role-based landing  (Omar)
+# Run these lines in PowerShell one by one, in this order. Copy them from this file, never from the PDF.
+# Change the two folder paths below if your folders are somewhere else.
+$OSM = "$HOME\Desktop\osm"
+$LAQ = "$HOME\Desktop\Laqeetha"
+cd $LAQ
+git checkout main
+git pull
+git checkout -b feature/LAQ-39-login-page
+robocopy "$OSM\_team\handoff\sprint-3\LAQ-39\files" "$LAQ" /E
+git rm -r --ignore-unmatch src/Laqeetha.Web/Views/FoundItems/.gitkeep
+dotnet build
+docker compose up -d db
+# Run 'docker compose ps' again until db shows (healthy).
+docker compose ps
+# Replace <YOUR_ENV_PASSWORD> with the MSSQL_SA_PASSWORD value from your .env file. Remove the < > brackets too.
+# Success: Passed! ... Failed: 0, Passed: 100
+docker run --rm --network laqeetha_default -v "${PWD}:/repo:ro" -v laqeetha-nuget:/root/.nuget/packages -e "ConnectionStrings__TestConnection=Server=db,1433;Database=LaqeethaTestDb;User Id=sa;Password=<YOUR_ENV_PASSWORD>;TrustServerCertificate=True" mcr.microsoft.com/dotnet/sdk:10.0 sh -c "mkdir /w && cd /repo && tar --exclude=bin --exclude=obj --exclude=.git -cf - . | tar -xf - -C /w && cd /w && dotnet test Laqeetha.slnx"
+docker compose down
+# Expected: exactly the 8 lines shown in the PDF, and nothing from bin/ or obj/.
+git status --short --untracked-files=all
+git add -A
+git commit -m "LAQ-39: Login page and role-based landing"
+git push -u origin feature/LAQ-39-login-page
+# Then open the Pull Request on GitHub (title and description: PR.md in this folder).
