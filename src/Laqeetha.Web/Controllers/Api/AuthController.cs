@@ -47,4 +47,13 @@ public class AuthController : ControllerBase
         var response = await _authService.LoginAsync(request);
         return Ok(response);
     }
+
+    // EP-04: POST /api/auth/logout -> 204 No Content, and the cookie is cleared. No body.
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout()
+    {
+        await _authService.LogoutAsync();
+        return NoContent();
+    }
 }

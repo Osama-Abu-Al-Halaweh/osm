@@ -2,7 +2,7 @@ using Laqeetha.Web.Business.DTOs;
 
 namespace Laqeetha.Web.Business.Services.Interfaces;
 
-// Account rules: registration and login.
+// Account rules: registration, login and logout.
 public interface IAuthService
 {
     // FR-01: creates a Student account. Does NOT log the user in (API-D10).
@@ -13,4 +13,7 @@ public interface IAuthService
 
     // FR-03: checks the email and password and sets the authentication cookie (not persistent).
     Task<LoginResponse> LoginAsync(LoginRequest request);
+
+    // FR-04: clears the authentication cookie.
+    Task LogoutAsync();
 }

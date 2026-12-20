@@ -141,6 +141,12 @@ public class AuthService : IAuthService
         };
     }
 
+    public Task LogoutAsync()
+    {
+        // Tells the browser to delete the authentication cookie.
+        return _signInManager.SignOutAsync();
+    }
+
     // Runs the password validators configured in Identity (length 8 + a letter and a digit).
     private async Task ValidatePasswordAsync(User user, string password)
     {
