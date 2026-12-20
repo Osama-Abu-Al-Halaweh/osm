@@ -34,4 +34,21 @@ public class LostReportsController : ControllerBase
     {
         return Ok(await _lostReportService.GetMyReportsAsync());
     }
+
+    // EP-08: GET /api/lost-reports/{id} -> 200. Owner Student or any Officer (Officers also get "owner").
+    // Another Student -> 403, missing -> 404 (checked in the service).
+    [HttpGet("{id:int}")]
+    [Authorize(Policy = Policies.Authenticated)]
+    public async Task<IActionResult> GetById(int id)
+    {
+        return Ok(await _lostReportService.GetByIdAsync(id));
+    }
+
+    // EP-09: PUT /api/lost-reports/{id} -> 200 with the updated report. Owner Student only (an Officer gets 403).
+    [HttpPut("{id:int}")]
+    [Authorize(Policy = Policies.StudentOnly)]
+    public async Task<IActionResult> Update(int id, LostReportRequest request)
+    {
+        return Ok(await _lostReportService.UpdateAsync(id, request));
+    }
 }

@@ -10,4 +10,10 @@ public interface ILostReportService
 
     // FR-07: the logged-in Student's own reports, newest first.
     Task<ListResponse<LostReportResponse>> GetMyReportsAsync();
+
+    // FR-08: one report for its owner Student or any Officer (Officers also get the owner).
+    Task<LostReportResponse> GetByIdAsync(int lostReportId);
+
+    // FR-08: the owner Student edits the report while it is Open.
+    Task<LostReportResponse> UpdateAsync(int lostReportId, LostReportRequest request);
 }

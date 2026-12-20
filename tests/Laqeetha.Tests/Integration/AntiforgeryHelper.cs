@@ -44,11 +44,17 @@ public static class AntiforgeryHelper
 
     // Sends a POST with a JSON body (or no body) and a fresh anti-forgery token.
     // A fresh token is needed because the token belongs to the current user (it changes after login).
-    public static async Task<HttpResponseMessage> PostJsonAsync(HttpClient client, string url, object? body = null)
+    public static Task<HttpResponseMessage> PostJsonAsync(HttpClient client, string url, object? body = null)
+    {
+        return SendJsonAsync(client, HttpMethod.Post, url, body);
+    }
+
+    // Sends a POST, PUT or DELETE with a JSON body (or no body) and a fresh anti-forgery token.
+    public static async Task<HttpResponseMessage> SendJsonAsync(HttpClient client, HttpMethod method, string url, object? body = null)
     {
         var token = await GetTokenAsync(client);
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        using var request = new HttpRequestMessage(method, url);
         if (body != null)
         {
             request.Content = JsonContent.Create(body);

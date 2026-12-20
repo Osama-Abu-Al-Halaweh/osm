@@ -54,6 +54,70 @@ public class LostReportService : ILostReportService
         return new ListResponse<LostReportResponse>(reports.Select(ToResponse).ToList());
     }
 
+    // FR-08 / EP-08. Any logged-in user reaches this; the rules decide:
+    // missing -> 404; another Student's report -> 403 (API-D3); Officers see every report with its owner.
+    public async Task<LostReportResponse> GetByIdAsync(int lostReportId)
+    {
+        var report = await FindAsync(lostReportId);
+
+        if (_currentUser.IsOfficer)
+        {
+            return ToOfficerResponse(report);
+        }
+
+        CheckOwner(report);
+        return ToResponse(report);
+    }
+
+    // FR-08 / EP-09. The controller allows Students only. Check order (API-D2):
+    // 404 missing -> 403 not the owner -> 400 invalid -> 409 REPORT_RESOLVED (BR-04: Resolved is final).
+    public async Task<LostReportResponse> UpdateAsync(int lostReportId, LostReportRequest request)
+    {
+        var report = await FindAsync(lostReportId);
+        CheckOwner(report);
+        Validate(request);
+        CheckOpen(report);
+
+        report.ItemName = request.ItemName!.Trim();
+        report.Description = request.Description!.Trim();
+        report.Location = request.Location!.Trim();
+        report.DateLost = request.DateLost!.Value;
+        await _unitOfWork.SaveChangesAsync();
+
+        return ToResponse(report);
+    }
+
+    // 404 NOT_FOUND when the report does not exist.
+    private async Task<LostReport> FindAsync(int lostReportId)
+    {
+        var report = await _lostReports.GetByIdAsync(lostReportId);
+        if (report == null)
+        {
+            throw new BusinessRuleException(ErrorCodes.NotFound, "The lost report was not found.");
+        }
+
+        return report;
+    }
+
+    // 403 FORBIDDEN when the caller is not the Student who created the report (BR-04). No report data is returned.
+    private void CheckOwner(LostReport report)
+    {
+        if (report.OwnerId != _currentUser.UserId)
+        {
+            throw new BusinessRuleException(ErrorCodes.Forbidden, "You do not have permission to do this.");
+        }
+    }
+
+    // 409 REPORT_RESOLVED: a Resolved report can no longer be changed (BR-04).
+    private static void CheckOpen(LostReport report)
+    {
+        if (report.Status == LostReportStatus.Resolved)
+        {
+            throw new BusinessRuleException(ErrorCodes.ReportResolved,
+                "This lost report is resolved and can no longer be changed.");
+        }
+    }
+
     // BR-05: mandatory fields, text limits, and a date lost that is not in the future (campus date).
     // All problems are returned together: 400 VALIDATION_FAILED with one message per field.
     private void Validate(LostReportRequest request)
@@ -106,5 +170,18 @@ public class LostReportService : ILostReportService
             // SQL Server does not store the kind of a DateTime; the value is UTC, so mark it as UTC ("...Z").
             CreatedAt = DateTime.SpecifyKind(report.CreatedAt, DateTimeKind.Utc)
         };
+    }
+
+    // The Officer view adds the owner (the repository loads it with the report).
+    private static LostReportResponse ToOfficerResponse(LostReport report)
+    {
+        var response = ToResponse(report);
+        response.Owner = new LostReportOwnerResponse
+        {
+            FirstName = report.Owner!.FirstName,
+            LastName = report.Owner.LastName,
+            StudentId = report.Owner.StudentId
+        };
+        return response;
     }
 }
