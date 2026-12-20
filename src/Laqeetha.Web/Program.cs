@@ -7,6 +7,7 @@ using Laqeetha.Web.DataAccess.Repositories;
 using Laqeetha.Web.DataAccess.Repositories.Interfaces;
 using Laqeetha.Web.DataAccess.Seed;
 using Laqeetha.Web.Domain.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -110,6 +111,9 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(Policies.OfficerOnly, policy => policy.RequireRole(AppRole.SecurityOfficer));
 });
 
+// For /api: a wrong role on POST/PUT/DELETE is reported after the anti-forgery check (API-D2 check order).
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, ApiAuthorizationResultHandler>();
+
 // Repositories and unit of work: one instance per HTTP request (same DbContext).
 builder.Services.AddScoped<ILostReportRepository, LostReportRepository>();
 builder.Services.AddScoped<IFoundItemRepository, FoundItemRepository>();
@@ -121,6 +125,7 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // Business services.
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ILostReportService, LostReportService>();
 
 // The logged-in caller, read from the cookie claims of the current request.
 builder.Services.AddHttpContextAccessor();
