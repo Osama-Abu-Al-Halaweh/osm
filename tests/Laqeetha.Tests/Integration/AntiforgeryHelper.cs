@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 
 namespace Laqeetha.Tests.Integration;
@@ -39,5 +40,21 @@ public static class AntiforgeryHelper
     public static void AddToken(HttpRequestMessage request, string token)
     {
         request.Headers.Add(HeaderName, token);
+    }
+
+    // Sends a POST with a JSON body (or no body) and a fresh anti-forgery token.
+    // A fresh token is needed because the token belongs to the current user (it changes after login).
+    public static async Task<HttpResponseMessage> PostJsonAsync(HttpClient client, string url, object? body = null)
+    {
+        var token = await GetTokenAsync(client);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        if (body != null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        AddToken(request, token);
+        return await client.SendAsync(request);
     }
 }

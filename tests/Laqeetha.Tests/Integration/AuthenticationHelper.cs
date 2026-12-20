@@ -41,4 +41,12 @@ public static class AuthenticationHelper
 
         return client;
     }
+
+    // Logs the client in through the test-only endpoint (TestEndpointsController), without a password.
+    public static async Task<HttpResponseMessage> SignInWithTestEndpointAsync(HttpClient client, string email)
+    {
+        var response = await AntiforgeryHelper.PostJsonAsync(client, $"/api/test/sign-in?email={Uri.EscapeDataString(email)}");
+        response.EnsureSuccessStatusCode();
+        return response;
+    }
 }

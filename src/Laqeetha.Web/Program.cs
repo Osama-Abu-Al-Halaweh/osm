@@ -1,4 +1,5 @@
 using Laqeetha.Web.Business.Services;
+using Laqeetha.Web.Business.Services.Interfaces;
 using Laqeetha.Web.Controllers.Api;
 using Laqeetha.Web.DataAccess.Context;
 using Laqeetha.Web.DataAccess.Repositories;
@@ -108,6 +109,9 @@ builder.Services.AddScoped<IHandoverRepository, HandoverRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IAuthorizedOfficerRepository, AuthorizedOfficerRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+// Business services.
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 var app = builder.Build();
 

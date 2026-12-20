@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 
 namespace Laqeetha.Tests.Integration;
 
@@ -54,7 +53,7 @@ public class CookieAuthenticationTests : IntegrationTestBase
         await TestUsers.CreateStudentAsync(Factory);
         var client = AuthenticationHelper.CreateClient(Factory);
 
-        var response = await SignInAsync(client, "student@test.ppu.edu");
+        var response = await AuthenticationHelper.SignInWithTestEndpointAsync(client, "student@test.ppu.edu");
 
         var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("Laqeetha.Auth="));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
@@ -68,7 +67,7 @@ public class CookieAuthenticationTests : IntegrationTestBase
     {
         await TestUsers.CreateStudentAsync(Factory);
         var client = AuthenticationHelper.CreateClient(Factory);
-        await SignInAsync(client, "student@test.ppu.edu");
+        await AuthenticationHelper.SignInWithTestEndpointAsync(client, "student@test.ppu.edu");
 
         Factory.Clock.Advance(TimeSpan.FromMinutes(29));
         var first = await client.GetAsync("/api/test/protected");
@@ -86,7 +85,7 @@ public class CookieAuthenticationTests : IntegrationTestBase
     {
         await TestUsers.CreateStudentAsync(Factory);
         var client = AuthenticationHelper.CreateClient(Factory);
-        await SignInAsync(client, "student@test.ppu.edu");
+        await AuthenticationHelper.SignInWithTestEndpointAsync(client, "student@test.ppu.edu");
 
         Factory.Clock.Advance(TimeSpan.FromMinutes(30).Add(TimeSpan.FromSeconds(1)));
         var response = await client.GetAsync("/api/test/protected");
@@ -95,20 +94,8 @@ public class CookieAuthenticationTests : IntegrationTestBase
         Assert.Equal("UNAUTHENTICATED", await ReadCodeAsync(response));
     }
 
-    private static async Task<HttpResponseMessage> SignInAsync(HttpClient client, string email)
-    {
-        var token = await AntiforgeryHelper.GetTokenAsync(client);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/test/sign-in?email={Uri.EscapeDataString(email)}");
-        AntiforgeryHelper.AddToken(request, token);
-
-        var response = await client.SendAsync(request);
-        response.EnsureSuccessStatusCode();
-        return response;
-    }
-
     private static async Task<string?> ReadCodeAsync(HttpResponseMessage response)
     {
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        return json.RootElement.GetProperty("code").GetString();
+        return (await ApiErrorReader.ReadAsync(response)).Code;
     }
 }
