@@ -1,0 +1,78 @@
+using Laqeetha.Web.DataAccess.Context;
+using Laqeetha.Web.DataAccess.Repositories.Interfaces;
+using Laqeetha.Web.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Laqeetha.Web.DataAccess.Repositories;
+
+public class FoundItemRepository : IFoundItemRepository
+{
+    private readonly LaqeethaDbContext _db;
+
+    public FoundItemRepository(LaqeethaDbContext db)
+    {
+        _db = db;
+    }
+
+    public Task<FoundItem?> GetByIdAsync(int foundItemId)
+    {
+        return _db.FoundItems.FirstOrDefaultAsync(f => f.FoundItemId == foundItemId);
+    }
+
+    public Task<List<FoundItem>> SearchAsync(
+        string? status,
+        string? keyword,
+        string? location,
+        DateOnly? dateFrom,
+        DateOnly? dateTo)
+    {
+        // Start with all items and add only the filters that were given.
+        // EF Core turns every value into a SQL parameter.
+        IQueryable<FoundItem> query = _db.FoundItems;
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            query = query.Where(f => f.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            query = query.Where(f => f.ItemName.Contains(keyword) || f.Description.Contains(keyword));
+        }
+
+        if (!string.IsNullOrWhiteSpace(location))
+        {
+            query = query.Where(f => f.Location.Contains(location));
+        }
+
+        if (dateFrom != null)
+        {
+            query = query.Where(f => f.DateFound >= dateFrom);
+        }
+
+        if (dateTo != null)
+        {
+            query = query.Where(f => f.DateFound <= dateTo);
+        }
+
+        return query
+            .OrderByDescending(f => f.DateFound)
+            .ThenByDescending(f => f.FoundItemId)
+            .ToListAsync();
+    }
+
+    public Task<bool> HasClaimsAsync(int foundItemId)
+    {
+        return _db.Claims.AnyAsync(c => c.FoundItemId == foundItemId);
+    }
+
+    public void Add(FoundItem foundItem)
+    {
+        _db.FoundItems.Add(foundItem);
+    }
+
+    public void Remove(FoundItem foundItem)
+    {
+        _db.FoundItems.Remove(foundItem);
+    }
+}

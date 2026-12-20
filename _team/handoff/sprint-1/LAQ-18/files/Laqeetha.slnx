@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Laqeetha.Web/Laqeetha.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Laqeetha.Tests/Laqeetha.Tests.csproj" />
+  </Folder>
+</Solution>
