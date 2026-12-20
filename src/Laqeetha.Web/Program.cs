@@ -1,3 +1,4 @@
+using Laqeetha.Web.Business.Services;
 using Laqeetha.Web.Controllers.Api;
 using Laqeetha.Web.DataAccess.Context;
 using Laqeetha.Web.DataAccess.Repositories;
@@ -37,8 +38,12 @@ builder.Services.AddDbContext<LaqeethaDbContext>(options =>
 builder.Services.AddIdentity<User, AppRole>(options =>
     {
         options.User.RequireUniqueEmail = true;
+
+        // Password policy (NFR-02): minimum 8 characters + PasswordPolicyValidator (a letter and a digit).
+        PasswordPolicyValidator.ConfigureOptions(options.Password);
     })
-    .AddEntityFrameworkStores<LaqeethaDbContext>();
+    .AddEntityFrameworkStores<LaqeethaDbContext>()
+    .AddPasswordValidator<PasswordPolicyValidator>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
