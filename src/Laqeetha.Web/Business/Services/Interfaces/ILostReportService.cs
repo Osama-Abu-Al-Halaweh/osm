@@ -22,4 +22,7 @@ public interface ILostReportService
 
     // FR-10: the owner Student marks the report Resolved (only Open -> Resolved; final).
     Task<LostReportResponse> ResolveAsync(int lostReportId);
+
+    // FR-11: every report with its owner, newest first (Officer read-only view).
+    Task<ListResponse<LostReportResponse>> GetAllAsync();
 }

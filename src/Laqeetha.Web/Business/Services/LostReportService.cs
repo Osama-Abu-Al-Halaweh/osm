@@ -113,6 +113,13 @@ public class LostReportService : ILostReportService
         return ToResponse(report);
     }
 
+    // FR-11 / EP-07. The controller allows Officers only. Read-only: Officers cannot edit, delete or resolve.
+    public async Task<ListResponse<LostReportResponse>> GetAllAsync()
+    {
+        var reports = await _lostReports.GetAllAsync();
+        return new ListResponse<LostReportResponse>(reports.Select(ToOfficerResponse).ToList());
+    }
+
     // 404 NOT_FOUND when the report does not exist.
     private async Task<LostReport> FindAsync(int lostReportId)
     {

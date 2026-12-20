@@ -27,6 +27,14 @@ public class LostReportsController : ControllerBase
         return Created($"/api/lost-reports/{report.Id}", report);
     }
 
+    // EP-07: GET /api/lost-reports -> 200 { items } with every report and its owner, newest first. Officers only.
+    [HttpGet]
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public async Task<IActionResult> GetAll()
+    {
+        return Ok(await _lostReportService.GetAllAsync());
+    }
+
     // EP-06: GET /api/lost-reports/my -> 200 { items } with the caller's reports, newest first. Students only.
     [HttpGet("my")]
     [Authorize(Policy = Policies.StudentOnly)]
