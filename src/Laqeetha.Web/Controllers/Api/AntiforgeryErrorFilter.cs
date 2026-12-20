@@ -17,12 +17,7 @@ public class AntiforgeryErrorFilter : IAlwaysRunResultFilter, IOrderedFilter
         if (context.Result is IAntiforgeryValidationFailedResult
             && context.HttpContext.Request.Path.StartsWithSegments("/api"))
         {
-            context.Result = new BadRequestObjectResult(new
-            {
-                code = "INVALID_ANTIFORGERY_TOKEN",
-                message = "The security token is missing or invalid. Please reload the page and try again.",
-                errors = (object?)null
-            });
+            context.Result = new BadRequestObjectResult(ApiErrorResponses.InvalidAntiforgeryToken);
         }
     }
 

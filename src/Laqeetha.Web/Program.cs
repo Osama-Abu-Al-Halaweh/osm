@@ -18,6 +18,15 @@ builder.Services.AddControllersWithViews(options =>
 
     // For /api: a failed anti-forgery check returns 400 INVALID_ANTIFORGERY_TOKEN as JSON.
     options.Filters.Add(new AntiforgeryErrorFilter());
+
+    // For /api: exceptions become the JSON error body (409 business rules, 500 unexpected errors).
+    options.Filters.Add<ApiExceptionFilter>();
+});
+
+// For /api: model validation failures and malformed JSON return 400 VALIDATION_FAILED with the field errors.
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context => ApiErrorResponses.ValidationFailed(context.ModelState);
 });
 
 // Anti-forgery: pages read the token from the meta tag in _Layout and send it in this header.
@@ -72,12 +81,7 @@ builder.Services.ConfigureApplicationCookie(options =>
         if (context.Request.Path.StartsWithSegments("/api"))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return context.Response.WriteAsJsonAsync(new
-            {
-                code = "UNAUTHENTICATED",
-                message = "You need to log in to continue.",
-                errors = (object?)null
-            });
+            return context.Response.WriteAsJsonAsync(ApiErrorResponses.Unauthenticated);
         }
 
         context.Response.Redirect(context.RedirectUri);
@@ -88,12 +92,7 @@ builder.Services.ConfigureApplicationCookie(options =>
         if (context.Request.Path.StartsWithSegments("/api"))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return context.Response.WriteAsJsonAsync(new
-            {
-                code = "FORBIDDEN",
-                message = "You do not have permission to do this.",
-                errors = (object?)null
-            });
+            return context.Response.WriteAsJsonAsync(ApiErrorResponses.Forbidden);
         }
 
         context.Response.Redirect(context.RedirectUri);
