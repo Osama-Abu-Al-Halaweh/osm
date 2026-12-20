@@ -34,7 +34,7 @@ There is no Administrator role.
 | Frontend | Razor Views with the JavaScript Fetch API calling `/api/...` | Approved |
 | Design patterns | Repository, Factory | Planned |
 | Containerization | Docker Compose (Phase 3), multi-stage Dockerfile (Phase 4) | Planned |
-| CI/CD | GitHub Actions | Planned (Phase 4) |
+| CI/CD | GitHub Actions | CI (build + tests) in use; deployment planned (Phase 4) |
 
 ## Architecture (planned)
 
@@ -131,6 +131,15 @@ Stop with `Ctrl+C` (or `docker compose down`). `docker compose down -v` also del
    ```
 
    In the Development environment the application also applies any missing migrations on startup and adds sample found items (only when the table is empty).
+
+## CI: tests must pass before merging into main (NFR-10)
+
+The GitHub Actions workflow `.github/workflows/ci.yml` runs on every push and every pull request:
+checkout, set up .NET 10, `dotnet restore`, `dotnet build --no-restore` and `dotnet test --no-build`.
+The integration tests use a SQL Server 2022 service container inside the CI job (throwaway password, not a real secret).
+There is no linter and no deployment step yet (Phase 4).
+
+A pull request may be merged into `main` only when the CI check is green.
 
 ## Team Workflow
 
