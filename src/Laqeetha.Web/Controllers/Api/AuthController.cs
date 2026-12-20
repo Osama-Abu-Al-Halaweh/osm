@@ -37,4 +37,14 @@ public class AuthController : ControllerBase
         var response = await _authService.RegisterOfficerAsync(request);
         return StatusCode(StatusCodes.Status201Created, response);
     }
+
+    // EP-03: POST /api/auth/login -> 200 { userId, firstName, lastName, role } + the authentication cookie.
+    [HttpPost("login")]
+    [AllowAnonymous]
+    [AnonymousOnly]
+    public async Task<IActionResult> Login(LoginRequest request)
+    {
+        var response = await _authService.LoginAsync(request);
+        return Ok(response);
+    }
 }

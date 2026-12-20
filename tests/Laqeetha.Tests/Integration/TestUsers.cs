@@ -27,6 +27,25 @@ public static class TestUsers
         return user;
     }
 
+    // An officer with one of the sample authorized Employee Numbers (EMP1001..EMP1004).
+    public static async Task<User> CreateOfficerAsync(
+        LaqeethaWebApplicationFactory factory,
+        string email = "officer@test.ppu.edu",
+        string employeeNumber = "EMP1004")
+    {
+        var user = new User
+        {
+            UserName = email,
+            Email = email,
+            FirstName = "Khaled",
+            LastName = "Nasser",
+            EmployeeNumber = employeeNumber
+        };
+
+        await CreateAsync(factory, user, "SecurityOfficer");
+        return user;
+    }
+
     private static async Task CreateAsync(LaqeethaWebApplicationFactory factory, User user, string role)
     {
         using var scope = factory.Services.CreateScope();

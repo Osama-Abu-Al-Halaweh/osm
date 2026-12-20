@@ -28,7 +28,8 @@ public class AuthServiceRegisterOfficerTests
 
     private AuthService CreateService()
     {
-        return new AuthService(_userManager.Object, _authorizedOfficers.Object, _unitOfWork.Object);
+        // SignInManager is only used by login, so registration tests pass null.
+        return new AuthService(_userManager.Object, null!, _authorizedOfficers.Object, _unitOfWork.Object);
     }
 
     private static RegisterOfficerRequest Request()
