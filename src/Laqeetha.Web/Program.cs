@@ -1,4 +1,5 @@
 using Laqeetha.Web.DataAccess.Context;
+using Laqeetha.Web.DataAccess.Seed;
 using Laqeetha.Web.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,14 @@ builder.Services.AddIdentityCore<User>(options =>
     .AddEntityFrameworkStores<LaqeethaDbContext>();
 
 var app = builder.Build();
+
+// Development only: add sample data (the database must already be created with `dotnet ef database update`).
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<LaqeethaDbContext>();
+    await DevelopmentSeeder.SeedAsync(db);
+}
 
 // Outside Development: friendly error page and HSTS.
 if (!app.Environment.IsDevelopment())

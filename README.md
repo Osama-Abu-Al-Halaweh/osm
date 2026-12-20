@@ -65,12 +65,48 @@ tests/      Unit and integration tests
 
 ## Getting Started
 
-Run instructions will be added in Phase 3 together with `docker-compose.yml`.
-
 Prerequisites for development:
 - Git
 - .NET 10 SDK 
 - Docker (Phase 3)
+
+### Create the database with a local SQL Server
+
+1. Install the EF Core command-line tool (once):
+
+   ```
+   dotnet tool install --global dotnet-ef
+   ```
+
+2. The default connection string (`src/Laqeetha.Web/appsettings.Development.json`) uses a local SQL Server with Windows authentication:
+
+   ```
+   Server=localhost;Database=LaqeethaDb;Trusted_Connection=True;TrustServerCertificate=True
+   ```
+
+   If your SQL Server is different (another instance name, or a user and password), do not edit the file.
+   Set the environment variable `ConnectionStrings__DefaultConnection` in your terminal instead, for example in PowerShell:
+
+   ```
+   $env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=LaqeethaDb;User Id=sa;Password=<your password>;TrustServerCertificate=True"
+   ```
+
+3. Create the database and apply all migrations:
+
+   ```
+   cd src/Laqeetha.Web
+   dotnet ef database update
+   ```
+
+   The migration also inserts the roles (`Student`, `SecurityOfficer`) and sample authorized Employee Numbers.
+
+4. Run the application:
+
+   ```
+   dotnet run
+   ```
+
+   In the Development environment the application adds sample found items on startup (only when the table is empty).
 
 ## Team Workflow
 

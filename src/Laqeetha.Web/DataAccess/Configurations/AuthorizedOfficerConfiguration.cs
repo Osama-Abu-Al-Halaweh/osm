@@ -1,3 +1,4 @@
+using Laqeetha.Web.DataAccess.Seed;
 using Laqeetha.Web.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -16,5 +17,8 @@ public class AuthorizedOfficerConfiguration : IEntityTypeConfiguration<Authorize
         // EmployeeNumber is unique; it is also the key that User.EmployeeNumber points to.
         builder.HasAlternateKey(a => a.EmployeeNumber)
             .HasName("UQ_AuthorizedOfficer_EmployeeNumber");
+
+        // Sample authorized Employee Numbers (written into the migration).
+        builder.HasData(ReferenceData.AuthorizedOfficers);
     }
 }
