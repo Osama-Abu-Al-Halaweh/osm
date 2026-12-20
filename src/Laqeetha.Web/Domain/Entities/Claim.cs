@@ -17,5 +17,4 @@ public class Claim
     public User? Claimant { get; set; }
     public User? ReviewedBy { get; set; }
     public Handover? Handover { get; set; }
-    public Notification? Notification { get; set; }
 }
