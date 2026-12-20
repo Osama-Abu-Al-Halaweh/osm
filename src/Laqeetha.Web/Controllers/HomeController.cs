@@ -16,4 +16,11 @@ public class HomeController : Controller
     {
         return View();
     }
+
+    // Shown when a logged-in user opens a page their role may not use.
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        return View();
+    }
 }

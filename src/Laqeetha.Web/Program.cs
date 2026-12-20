@@ -1,29 +1,100 @@
+using Laqeetha.Web.Controllers.Api;
 using Laqeetha.Web.DataAccess.Context;
 using Laqeetha.Web.DataAccess.Repositories;
 using Laqeetha.Web.DataAccess.Repositories.Interfaces;
 using Laqeetha.Web.DataAccess.Seed;
 using Laqeetha.Web.Domain.Entities;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // MVC: controllers with Razor views (pages) and API controllers under /api.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Every POST, PUT and DELETE must carry a valid anti-forgery token (GET requests never change state).
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+
+    // For /api: a failed anti-forgery check returns 400 INVALID_ANTIFORGERY_TOKEN as JSON.
+    options.Filters.Add(new AntiforgeryErrorFilter());
+});
+
+// Anti-forgery: pages read the token from the meta tag in _Layout and send it in this header.
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "RequestVerificationToken";
+});
 
 // Clock: code that needs the current time asks for TimeProvider, so tests can replace it with a test clock.
+// The authentication cookie also uses this clock for its 30-minute idle timeout.
 builder.Services.AddSingleton(TimeProvider.System);
 
 // Database: SQL Server through EF Core.
 builder.Services.AddDbContext<LaqeethaDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Identity (users and roles stored by EF Core). Cookies and password rules are configured later.
-builder.Services.AddIdentityCore<User>(options =>
+// Identity (users and roles stored by EF Core) with ONE cookie authentication scheme for pages and /api.
+builder.Services.AddIdentity<User, AppRole>(options =>
     {
         options.User.RequireUniqueEmail = true;
     })
-    .AddRoles<AppRole>()
     .AddEntityFrameworkStores<LaqeethaDbContext>();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "Laqeetha.Auth";
+    options.Cookie.HttpOnly = true;                              // not readable from JavaScript
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;     // sent over HTTPS only
+    options.Cookie.SameSite = SameSiteMode.Lax;
+
+    // Idle timeout (NFR-03): the session ends after 30 minutes without a request.
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    options.SlidingExpiration = true;
+    options.Events.OnCheckSlidingExpiration = context =>
+    {
+        // Renew the 30-minute window on EVERY authenticated request (by default it renews only after half of it).
+        context.ShouldRenew = true;
+        return Task.CompletedTask;
+    };
+
+    // Pages: redirect to the login page / the access denied page.
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Home/AccessDenied";
+
+    // /api: never redirect. Return 401 or 403 with the JSON error body.
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return context.Response.WriteAsJsonAsync(new
+            {
+                code = "UNAUTHENTICATED",
+                message = "You need to log in to continue.",
+                errors = (object?)null
+            });
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return context.Response.WriteAsJsonAsync(new
+            {
+                code = "FORBIDDEN",
+                message = "You do not have permission to do this.",
+                errors = (object?)null
+            });
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+});
 
 // Repositories and unit of work: one instance per HTTP request (same DbContext).
 builder.Services.AddScoped<ILostReportRepository, LostReportRepository>();
@@ -45,19 +116,19 @@ if (app.Environment.IsDevelopment())
     await DevelopmentSeeder.SeedAsync(db);
 }
 
-// Outside Development: friendly error page and HSTS.
+// Outside Development: friendly error page, HSTS and HTTPS redirection.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
 
-// app.UseAuthentication(); // enabled when Identity and cookie authentication are added
+app.UseAuthentication();
 app.UseAuthorization();
 
 // API controllers use attribute routes (/api/...).

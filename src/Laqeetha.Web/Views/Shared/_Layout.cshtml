@@ -1,8 +1,11 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @* Anti-forgery token: JavaScript sends it in the RequestVerificationToken header on POST, PUT and DELETE. *@
+    <meta name="RequestVerificationToken" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
     <title>@ViewData["Title"] - Laqeetha</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>

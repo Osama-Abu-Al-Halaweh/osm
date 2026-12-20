@@ -11,10 +11,12 @@ public static class AuthenticationHelper
     public static HttpClient CreateClient(LaqeethaWebApplicationFactory factory)
     {
         // No automatic redirects (tests check 401/403 themselves); cookies are kept between requests.
+        // HTTPS address: the authentication cookie is Secure, so it is only sent over HTTPS.
         return factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
-            HandleCookies = true
+            HandleCookies = true,
+            BaseAddress = new Uri("https://localhost")
         });
     }
 
