@@ -31,6 +31,19 @@ public class RegisterPageTests : IntegrationTestBase
         Assert.Contains("src=\"/js/register.js", html);
     }
 
+    [Fact]
+    public async Task Anonymous_SeesTheOfficerForm()
+    {
+        var client = AuthenticationHelper.CreateClient(Factory);
+
+        var html = await client.GetStringAsync(Url);
+
+        Assert.Contains("id=\"officer-form\"", html);
+        Assert.Contains("value=\"SecurityOfficer\"", html);
+        Assert.Contains("name=\"employeeNumber\"", html);
+        Assert.Contains("data-error-for=\"employeeNumber\"", html);
+    }
+
     [Theory]
     [InlineData("Student", "/FoundItems")]
     [InlineData("SecurityOfficer", "/FoundItems/Manage")]

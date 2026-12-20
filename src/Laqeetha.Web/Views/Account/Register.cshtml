@@ -8,7 +8,7 @@
 <fieldset class="role-choice">
     <legend>I am a:</legend>
     <label><input type="radio" name="role" value="Student" checked /> Student</label>
-    <label><input type="radio" name="role" value="SecurityOfficer" disabled /> Security Officer</label>
+    <label><input type="radio" name="role" value="SecurityOfficer" /> Security Officer</label>
 </fieldset>
 
 @* Student form (US-01). novalidate: the page shows its own messages next to the fields. *@
@@ -42,6 +42,43 @@
     <div class="form-field">
         <label for="student-password">Password</label>
         <input id="student-password" name="password" type="password" required />
+        <span class="field-error" data-error-for="password"></span>
+    </div>
+
+    <button type="submit" class="btn">Create account</button>
+</form>
+
+@* Security Officer form (US-02): shown when "Security Officer" is selected. *@
+<form id="officer-form" class="card" novalidate hidden>
+    <p data-form-message hidden></p>
+
+    <div class="form-field">
+        <label for="officer-firstName">First Name</label>
+        <input id="officer-firstName" name="firstName" maxlength="50" required />
+        <span class="field-error" data-error-for="firstName"></span>
+    </div>
+
+    <div class="form-field">
+        <label for="officer-lastName">Last Name</label>
+        <input id="officer-lastName" name="lastName" maxlength="50" required />
+        <span class="field-error" data-error-for="lastName"></span>
+    </div>
+
+    <div class="form-field">
+        <label for="officer-email">Email</label>
+        <input id="officer-email" name="email" type="email" maxlength="256" required />
+        <span class="field-error" data-error-for="email"></span>
+    </div>
+
+    <div class="form-field">
+        <label for="officer-employeeNumber">Employee Number</label>
+        <input id="officer-employeeNumber" name="employeeNumber" maxlength="20" required />
+        <span class="field-error" data-error-for="employeeNumber"></span>
+    </div>
+
+    <div class="form-field">
+        <label for="officer-password">Password</label>
+        <input id="officer-password" name="password" type="password" required />
         <span class="field-error" data-error-for="password"></span>
     </div>
 
