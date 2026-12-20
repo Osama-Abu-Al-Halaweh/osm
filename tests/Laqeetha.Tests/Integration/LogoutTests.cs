@@ -39,6 +39,22 @@ public class LogoutTests : IntegrationTestBase
         Assert.Equal("UNAUTHENTICATED", (await ApiErrorReader.ReadAsync(response)).Code);
     }
 
+    // US-04 AC-2: after logout, a protected page redirects to the login page.
+    [Fact]
+    public async Task AfterLogout_AProtectedPageRedirectsToLogin()
+    {
+        var client = await AuthenticationHelper.LoginAsStudentAsync(Factory);
+        var page = await client.GetAsync("/FoundItems");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("src=\"/js/logout.js", await page.Content.ReadAsStringAsync());
+
+        await AntiforgeryHelper.PostJsonAsync(client, Url);
+        var response = await client.GetAsync("/FoundItems");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Account/Login", response.Headers.Location?.AbsolutePath);
+    }
+
     [Fact]
     public async Task NotLoggedIn_Returns401()
     {
