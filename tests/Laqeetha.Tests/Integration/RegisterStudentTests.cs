@@ -151,9 +151,7 @@ public class RegisterStudentTests : IntegrationTestBase
     [Fact]
     public async Task LoggedInCaller_Returns403Forbidden()
     {
-        await TestUsers.CreateStudentAsync(Factory);
-        var client = AuthenticationHelper.CreateClient(Factory);
-        await AuthenticationHelper.SignInWithTestEndpointAsync(client, "student@test.ppu.edu");
+        var client = await AuthenticationHelper.LoginAsStudentAsync(Factory);
 
         var response = await AntiforgeryHelper.PostJsonAsync(client, Url, ValidRequest());
 

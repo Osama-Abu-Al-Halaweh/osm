@@ -25,35 +25,26 @@ public class CookieAuthenticationTests : IntegrationTestBase
     [Fact]
     public async Task Post_WithoutAntiforgeryHeader_Returns400InvalidAntiforgeryToken()
     {
+        await TestUsers.CreateStudentAsync(Factory);
         var client = AuthenticationHelper.CreateClient(Factory);
         await AntiforgeryHelper.GetTokenAsync(client); // the anti-forgery cookie is set, but no header is sent
 
-        var response = await client.PostAsync("/api/test/echo", null);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login");
+        request.Content = System.Net.Http.Json.JsonContent.Create(new { email = "student@test.ppu.edu", password = TestUsers.Password });
+        var response = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("INVALID_ANTIFORGERY_TOKEN", await ReadCodeAsync(response));
     }
 
     [Fact]
-    public async Task Post_WithAntiforgeryHeader_Succeeds()
-    {
-        var client = AuthenticationHelper.CreateClient(Factory);
-        var token = await AntiforgeryHelper.GetTokenAsync(client);
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/test/echo");
-        AntiforgeryHelper.AddToken(request, token);
-        var response = await client.SendAsync(request);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task SignIn_SetsHttpOnlySecureSessionCookie()
+    public async Task Login_SetsHttpOnlySecureSessionCookie()
     {
         await TestUsers.CreateStudentAsync(Factory);
         var client = AuthenticationHelper.CreateClient(Factory);
 
-        var response = await AuthenticationHelper.SignInWithTestEndpointAsync(client, "student@test.ppu.edu");
+        var response = await AntiforgeryHelper.PostJsonAsync(client, "/api/auth/login",
+            new { email = "student@test.ppu.edu", password = TestUsers.Password });
 
         var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("Laqeetha.Auth="));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
@@ -65,9 +56,7 @@ public class CookieAuthenticationTests : IntegrationTestBase
     [Fact]
     public async Task IdleTimeout_RequestAt29Minutes_SucceedsAndResetsTheWindow()
     {
-        await TestUsers.CreateStudentAsync(Factory);
-        var client = AuthenticationHelper.CreateClient(Factory);
-        await AuthenticationHelper.SignInWithTestEndpointAsync(client, "student@test.ppu.edu");
+        var client = await AuthenticationHelper.LoginAsStudentAsync(Factory);
 
         Factory.Clock.Advance(TimeSpan.FromMinutes(29));
         var first = await client.GetAsync("/api/test/protected");
@@ -83,9 +72,7 @@ public class CookieAuthenticationTests : IntegrationTestBase
     [Fact]
     public async Task IdleTimeout_RequestAfterJustOver30IdleMinutes_Returns401()
     {
-        await TestUsers.CreateStudentAsync(Factory);
-        var client = AuthenticationHelper.CreateClient(Factory);
-        await AuthenticationHelper.SignInWithTestEndpointAsync(client, "student@test.ppu.edu");
+        var client = await AuthenticationHelper.LoginAsStudentAsync(Factory);
 
         Factory.Clock.Advance(TimeSpan.FromMinutes(30).Add(TimeSpan.FromSeconds(1)));
         var response = await client.GetAsync("/api/test/protected");

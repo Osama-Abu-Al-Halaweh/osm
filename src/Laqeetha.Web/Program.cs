@@ -1,5 +1,6 @@
 using Laqeetha.Web.Business.Services;
 using Laqeetha.Web.Business.Services.Interfaces;
+using Laqeetha.Web.Controllers;
 using Laqeetha.Web.Controllers.Api;
 using Laqeetha.Web.DataAccess.Context;
 using Laqeetha.Web.DataAccess.Repositories;
@@ -101,6 +102,14 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+// Role-based access control (FR-05). Not logged in -> 401, wrong role -> 403 (see the cookie events above).
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(Policies.Authenticated, policy => policy.RequireAuthenticatedUser());
+    options.AddPolicy(Policies.StudentOnly, policy => policy.RequireRole(AppRole.Student));
+    options.AddPolicy(Policies.OfficerOnly, policy => policy.RequireRole(AppRole.SecurityOfficer));
+});
+
 // Repositories and unit of work: one instance per HTTP request (same DbContext).
 builder.Services.AddScoped<ILostReportRepository, LostReportRepository>();
 builder.Services.AddScoped<IFoundItemRepository, FoundItemRepository>();
@@ -112,6 +121,10 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // Business services.
 builder.Services.AddScoped<IAuthService, AuthService>();
+
+// The logged-in caller, read from the cookie claims of the current request.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
 var app = builder.Build();
 

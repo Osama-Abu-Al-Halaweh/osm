@@ -5,7 +5,6 @@ namespace Laqeetha.Tests.Integration;
 
 // Creates an HttpClient that is logged in: it calls POST /api/auth/login (EP-03) with the anti-forgery token,
 // and the client keeps the authentication cookie for the next requests.
-// Usable once the login endpoint exists (Sprint 2).
 public static class AuthenticationHelper
 {
     public static HttpClient CreateClient(LaqeethaWebApplicationFactory factory)
@@ -42,11 +41,17 @@ public static class AuthenticationHelper
         return client;
     }
 
-    // Logs the client in through the test-only endpoint (TestEndpointsController), without a password.
-    public static async Task<HttpResponseMessage> SignInWithTestEndpointAsync(HttpClient client, string email)
+    // Creates the default test Student (TestUsers) and returns a client logged in as that Student.
+    public static async Task<HttpClient> LoginAsStudentAsync(LaqeethaWebApplicationFactory factory)
     {
-        var response = await AntiforgeryHelper.PostJsonAsync(client, $"/api/test/sign-in?email={Uri.EscapeDataString(email)}");
-        response.EnsureSuccessStatusCode();
-        return response;
+        var student = await TestUsers.CreateStudentAsync(factory);
+        return await CreateAuthenticatedClientAsync(factory, student.Email!, TestUsers.Password);
+    }
+
+    // Creates the default test Security Officer (TestUsers) and returns a client logged in as that officer.
+    public static async Task<HttpClient> LoginAsOfficerAsync(LaqeethaWebApplicationFactory factory)
+    {
+        var officer = await TestUsers.CreateOfficerAsync(factory);
+        return await CreateAuthenticatedClientAsync(factory, officer.Email!, TestUsers.Password);
     }
 }

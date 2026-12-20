@@ -50,7 +50,7 @@ public class AuthController : ControllerBase
 
     // EP-04: POST /api/auth/logout -> 204 No Content, and the cookie is cleared. No body.
     [HttpPost("logout")]
-    [Authorize]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> Logout()
     {
         await _authService.LogoutAsync();
