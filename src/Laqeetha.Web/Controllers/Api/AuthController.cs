@@ -27,4 +27,14 @@ public class AuthController : ControllerBase
         var response = await _authService.RegisterStudentAsync(request);
         return StatusCode(StatusCodes.Status201Created, response);
     }
+
+    // EP-02: POST /api/auth/register/officer -> 201 { userId, role }. No automatic login (API-D10).
+    [HttpPost("register/officer")]
+    [AllowAnonymous]
+    [AnonymousOnly]
+    public async Task<IActionResult> RegisterOfficer(RegisterOfficerRequest request)
+    {
+        var response = await _authService.RegisterOfficerAsync(request);
+        return StatusCode(StatusCodes.Status201Created, response);
+    }
 }
