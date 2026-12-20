@@ -19,4 +19,7 @@ public interface ILostReportService
 
     // FR-09: the owner Student deletes the report while it is Open.
     Task DeleteAsync(int lostReportId);
+
+    // FR-10: the owner Student marks the report Resolved (only Open -> Resolved; final).
+    Task<LostReportResponse> ResolveAsync(int lostReportId);
 }

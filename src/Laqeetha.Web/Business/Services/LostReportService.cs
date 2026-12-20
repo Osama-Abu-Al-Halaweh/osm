@@ -99,6 +99,20 @@ public class LostReportService : ILostReportService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    // FR-10 / EP-11. The controller allows Students only.
+    // 404 missing -> 403 not the owner -> 409 REPORT_RESOLVED if it is already Resolved (Resolved is final).
+    public async Task<LostReportResponse> ResolveAsync(int lostReportId)
+    {
+        var report = await FindAsync(lostReportId);
+        CheckOwner(report);
+        CheckOpen(report);
+
+        report.Status = LostReportStatus.Resolved;
+        await _unitOfWork.SaveChangesAsync();
+
+        return ToResponse(report);
+    }
+
     // 404 NOT_FOUND when the report does not exist.
     private async Task<LostReport> FindAsync(int lostReportId)
     {

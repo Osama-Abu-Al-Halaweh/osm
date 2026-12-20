@@ -60,4 +60,12 @@ public class LostReportsController : ControllerBase
         await _lostReportService.DeleteAsync(id);
         return NoContent();
     }
+
+    // EP-11: POST /api/lost-reports/{id}/resolve -> 200 with status "Resolved". Owner Student only. No body.
+    [HttpPost("{id:int}/resolve")]
+    [Authorize(Policy = Policies.StudentOnly)]
+    public async Task<IActionResult> Resolve(int id)
+    {
+        return Ok(await _lostReportService.ResolveAsync(id));
+    }
 }
