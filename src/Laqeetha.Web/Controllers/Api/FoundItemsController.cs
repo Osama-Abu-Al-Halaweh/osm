@@ -26,4 +26,21 @@ public class FoundItemsController : ControllerBase
         var item = await _foundItemService.CreateAsync(request);
         return Created($"/api/found-items/{item.Id}", item);
     }
+
+    // EP-13: GET /api/found-items?keyword=&location=&dateFrom=&dateTo= -> 200 { items }, newest Date Found first.
+    // Students get Available items only (Student view); Officers get every status (Officer view).
+    [HttpGet]
+    [Authorize(Policy = Policies.Authenticated)]
+    public async Task<IActionResult> Search([FromQuery] FoundItemSearchRequest request)
+    {
+        return Ok(await _foundItemService.SearchAsync(request));
+    }
+
+    // EP-14: GET /api/found-items/{id} -> 200. Missing, or not Available for a Student -> 404 (checked in the service).
+    [HttpGet("{id:int}")]
+    [Authorize(Policy = Policies.Authenticated)]
+    public async Task<IActionResult> GetById(int id)
+    {
+        return Ok(await _foundItemService.GetByIdAsync(id));
+    }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Laqeetha.Web.Business.DTOs;
 using Laqeetha.Web.Business.Services.Interfaces;
 using Laqeetha.Web.DataAccess.Repositories.Interfaces;
@@ -44,6 +45,82 @@ public class FoundItemService : IFoundItemService
         await _unitOfWork.SaveChangesAsync();
 
         return ToResponse(item);
+    }
+
+    // FR-15 / EP-13. Any logged-in user. Keyword, location and the date range combine (API-D9: "contains",
+    // case-insensitive; both dates inclusive). Students only ever see Available items; Officers see every status.
+    public async Task<ListResponse<FoundItemResponse>> SearchAsync(FoundItemSearchRequest request)
+    {
+        var errors = new Dictionary<string, string[]>();
+        var dateFrom = ParseDate(errors, "dateFrom", "Date from", request.DateFrom);
+        var dateTo = ParseDate(errors, "dateTo", "Date to", request.DateTo);
+
+        if (dateFrom != null && dateTo != null && dateFrom > dateTo)
+        {
+            errors["dateTo"] = new[] { "Date to must be the same as or after Date from." };
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new BusinessRuleException(ErrorCodes.ValidationFailed,
+                "Some filters are not valid. Please check them and try again.", errors);
+        }
+
+        // null status = every status (Officers).
+        var status = _currentUser.IsOfficer ? null : FoundItemStatus.Available;
+
+        var items = await _foundItems.SearchAsync(
+            status, request.Keyword?.Trim(), request.Location?.Trim(), dateFrom, dateTo);
+
+        return new ListResponse<FoundItemResponse>(items.Select(ToResponse).ToList());
+    }
+
+    // FR-15 / EP-14. Any logged-in user. Missing -> 404; a Student asking for an item that is not
+    // Available also gets 404 (API-D3), so Students cannot learn anything about Reserved or Returned items.
+    public async Task<FoundItemResponse> GetByIdAsync(int foundItemId)
+    {
+        var item = await FindAsync(foundItemId);
+
+        if (!_currentUser.IsOfficer && item.Status != FoundItemStatus.Available)
+        {
+            throw NotFound();
+        }
+
+        return ToResponse(item);
+    }
+
+    // 404 NOT_FOUND when the item does not exist.
+    private async Task<FoundItem> FindAsync(int foundItemId)
+    {
+        var item = await _foundItems.GetByIdAsync(foundItemId);
+        if (item == null)
+        {
+            throw NotFound();
+        }
+
+        return item;
+    }
+
+    private static BusinessRuleException NotFound()
+    {
+        return new BusinessRuleException(ErrorCodes.NotFound, "The found item was not found.");
+    }
+
+    // An optional filter date: empty = no filter; otherwise it must be a real date written as YYYY-MM-DD.
+    private static DateOnly? ParseDate(Dictionary<string, string[]> errors, string field, string label, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        if (DateOnly.TryParseExact(value.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            return date;
+        }
+
+        errors[field] = new[] { $"{label} must be a valid date (YYYY-MM-DD)." };
+        return null;
     }
 
     // Mandatory fields, text limits, and a date found that is not in the future (campus date).
