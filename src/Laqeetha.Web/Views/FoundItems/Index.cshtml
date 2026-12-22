@@ -3,4 +3,61 @@
 }
 
 <h1>Found Items</h1>
-<p>The catalog of found items will appear here.</p>
+
+<p>These items were found on campus and are waiting for their owners. Open an item to claim it.</p>
+
+@* Filters (EP-13). Empty filters are not sent. novalidate: the page shows its own messages next to the fields. *@
+<form id="filter-form" class="filter-form" novalidate>
+    <p data-form-message hidden></p>
+
+    <div class="filter-row">
+        <div class="form-field">
+            <label for="filter-keyword">Keyword</label>
+            <input id="filter-keyword" name="keyword" placeholder="Item name or description" />
+            <span class="field-error" data-error-for="keyword"></span>
+        </div>
+
+        <div class="form-field">
+            <label for="filter-location">Location</label>
+            <input id="filter-location" name="location" />
+            <span class="field-error" data-error-for="location"></span>
+        </div>
+
+        <div class="form-field">
+            <label for="filter-dateFrom">Date Found From</label>
+            <input id="filter-dateFrom" name="dateFrom" type="date" />
+            <span class="field-error" data-error-for="dateFrom"></span>
+        </div>
+
+        <div class="form-field">
+            <label for="filter-dateTo">Date Found To</label>
+            <input id="filter-dateTo" name="dateTo" type="date" />
+            <span class="field-error" data-error-for="dateTo"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn">Search</button>
+    <button type="button" class="btn btn-secondary" id="clear-filters">Clear</button>
+</form>
+
+@* The rows are added by found-items-catalog.js with the data of GET /api/found-items (Available items only for Students). *@
+<p id="loading">Loading found items...</p>
+
+<p id="empty-state" class="empty-state" hidden>No found items match the filters.</p>
+
+<table id="items-table" class="data-table" hidden>
+    <thead>
+        <tr>
+            <th>Item</th>
+            <th>Description</th>
+            <th>Location</th>
+            <th>Date Found</th>
+            <th>Details</th>
+        </tr>
+    </thead>
+    <tbody id="items-body"></tbody>
+</table>
+
+@section Scripts {
+    <script src="~/js/found-items-catalog.js" asp-append-version="true"></script>
+}

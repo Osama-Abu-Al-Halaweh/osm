@@ -6,7 +6,8 @@ namespace Laqeetha.Web.Controllers;
 // Found item pages. Not logged in -> redirect to the login page; wrong role -> access denied page.
 public class FoundItemsController : Controller
 {
-    // GET /FoundItems (PG-03): the Student landing page (the catalog is built in a later story).
+    // GET /FoundItems (PG-03, US-15): the Student landing page. The catalog of Available found items
+    // with keyword, location and date-range filters; each item links to its details page.
     [Authorize(Policy = Policies.StudentOnly)]
     public IActionResult Index()
     {
