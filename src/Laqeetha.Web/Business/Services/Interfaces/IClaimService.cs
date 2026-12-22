@@ -20,4 +20,7 @@ public interface IClaimService
     // FR-19: an Officer approves a Pending claim on an Available item. Claim Approved, item Reserved,
     // the other Pending claims on the item Closed, notifications for every affected Student; all in one transaction.
     Task<ClaimResponse> ApproveAsync(int claimId);
+
+    // FR-20: an Officer rejects a Pending claim. Claim Rejected, one ClaimRejected notification; the item does not change.
+    Task<ClaimResponse> RejectAsync(int claimId);
 }

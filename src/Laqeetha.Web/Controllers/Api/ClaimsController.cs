@@ -63,4 +63,13 @@ public class ClaimsController : ControllerBase
     {
         return Ok(await _claimService.ApproveAsync(id));
     }
+
+    // EP-22: POST /api/claims/{id}/reject (no body) -> 200 with the claim (Officer view), claimStatus "Rejected".
+    // Officers only: a Student gets 403. 404 and 409 CLAIM_NOT_PENDING are checked in the service.
+    [HttpPost("{id:int}/reject")]
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public async Task<IActionResult> Reject(int id)
+    {
+        return Ok(await _claimService.RejectAsync(id));
+    }
 }

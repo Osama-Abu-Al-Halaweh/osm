@@ -194,6 +194,42 @@ public class ClaimService : IClaimService
         return ToOfficerResponse(claim);
     }
 
+    // FR-20 / EP-22. The controller allows Officers only (a Student gets 403).
+    // Check order (API-D2): 404 claim missing -> 409 CLAIM_NOT_PENDING.
+    // The same transaction and the same item-row lock as ApproveAsync, taken FIRST. The claim is read only after the lock,
+    // so a reject can never overwrite a claim that an approval closed at the same moment: it sees Closed and gets 409.
+    // The item status does not change.
+    public async Task<ClaimResponse> RejectAsync(int claimId)
+    {
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+        var item = await _foundItems.LockByClaimIdAsync(claimId);
+        var claim = item == null ? null : await _claims.GetByIdAsync(claimId);
+        if (item == null || claim == null)
+        {
+            throw new BusinessRuleException(ErrorCodes.NotFound, "The claim was not found.");
+        }
+
+        if (claim.Status != ClaimStatus.Pending)
+        {
+            throw new BusinessRuleException(ErrorCodes.ClaimNotPending,
+                "Only a pending claim can be rejected. This claim was already decided or closed.");
+        }
+
+        // The reviewer is the caller (from the cookie); the time comes from the clock.
+        claim.Status = ClaimStatus.Rejected;
+        claim.ReviewedById = _currentUser.UserId;
+        claim.ReviewedAt = _clock.GetUtcNow().UtcDateTime;
+
+        // One ClaimRejected notification; its fixed text comes from NotificationMessages (API-D6).
+        _notifications.Add(_notificationFactory.Create(claim, NotificationType.ClaimRejected));
+
+        await _unitOfWork.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return ToOfficerResponse(claim);
+    }
+
     // Proof details are mandatory (not only spaces) and at most 2000 characters (after trimming).
     private static string ValidateProofDetails(string? proofDetails)
     {
