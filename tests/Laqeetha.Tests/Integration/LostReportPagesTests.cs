@@ -16,6 +16,7 @@ public class LostReportPagesTests : IntegrationTestBase
     [Theory]
     [InlineData("/LostReports/Create")]
     [InlineData("/LostReports/My")]
+    [InlineData("/LostReports/Edit/1")]
     public async Task StudentPage_Anonymous_RedirectsToLogin(string url)
     {
         var client = AuthenticationHelper.CreateClient(Factory);
@@ -29,6 +30,7 @@ public class LostReportPagesTests : IntegrationTestBase
     [Theory]
     [InlineData("/LostReports/Create")]
     [InlineData("/LostReports/My")]
+    [InlineData("/LostReports/Edit/1")]
     public async Task StudentPage_Officer_RedirectsToAccessDenied(string url)
     {
         var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
@@ -77,5 +79,26 @@ public class LostReportPagesTests : IntegrationTestBase
         Assert.Contains("id=\"empty-state\"", html);
         Assert.Contains("href=\"/LostReports/Create\"", html);
         Assert.Contains("src=\"/js/my-lost-reports.js", html);
+    }
+
+    // ---------- PG-07 Edit (US-08) ----------
+
+    [Fact]
+    public async Task Edit_Student_SeesTheSameFormWithTheReportId()
+    {
+        var student = await AuthenticationHelper.LoginAsStudentAsync(Factory);
+
+        var response = await student.GetAsync("/LostReports/Edit/42");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"lost-report-form\"", html);
+        Assert.Contains("data-report-id=\"42\"", html);
+        foreach (var field in new[] { "itemName", "description", "location", "dateLost" })
+        {
+            Assert.Contains($"data-error-for=\"{field}\"", html);
+        }
+
+        Assert.Contains("src=\"/js/lost-report-form.js", html);
     }
 }

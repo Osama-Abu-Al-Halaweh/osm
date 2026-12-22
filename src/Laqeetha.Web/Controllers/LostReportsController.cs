@@ -20,4 +20,12 @@ public class LostReportsController : Controller
     {
         return View();
     }
+
+    // GET /LostReports/Edit/{id} (PG-07, US-08): the same form, filled with the report. Students only.
+    // The page only receives the id; the API decides if the report exists, is the caller's and is still Open.
+    [Authorize(Policy = Policies.StudentOnly)]
+    public IActionResult Edit(int id)
+    {
+        return View(id);
+    }
 }

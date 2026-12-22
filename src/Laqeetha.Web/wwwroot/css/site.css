@@ -242,3 +242,15 @@ a {
 .status-resolved {
     color: #52606d;
 }
+
+/* Buttons inside a table row (Edit, Delete, ...) */
+.row-actions {
+    white-space: nowrap;
+}
+
+.btn-small {
+    padding: 4px 10px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    margin-right: 4px;
+}

@@ -39,7 +39,24 @@
         const status = addCell(row, report.status);
         status.className = "status status-" + report.status.toLowerCase();
 
+        // Only an Open report can be changed (BR-04): Resolved reports get no controls.
+        const actions = addCell(row, "");
+        actions.className = "row-actions";
+        if (report.status === "Open") {
+            actions.appendChild(buildLink("Edit", "/LostReports/Edit/" + report.id));
+        } else {
+            api.setText(actions, "No changes allowed");
+        }
+
         return row;
+    }
+
+    function buildLink(text, url) {
+        const link = document.createElement("a");
+        link.className = "btn btn-small";
+        link.href = url;
+        api.setText(link, text);
+        return link;
     }
 
     function addCell(row, value) {
