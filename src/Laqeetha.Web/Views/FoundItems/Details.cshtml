@@ -1,0 +1,49 @@
+@model int
+@{
+    ViewData["Title"] = "Found Item Details";
+}
+
+<h1>Found Item Details</h1>
+
+<p><a href="/FoundItems">Back to Found Items</a></p>
+
+@* Filled by found-item-details.js with GET /api/found-items/{id} (EP-14).
+   A Student sees only Item Name, Description, Location, Date Found and Status (US-12 AC-3). *@
+<section id="item-details" class="card details-card" data-item-id="@Model">
+    <p data-form-message hidden></p>
+
+    <p id="loading">Loading the found item...</p>
+
+    <dl id="details-list" class="details-list" hidden>
+        <dt>Item Name</dt>
+        <dd data-detail="itemName"></dd>
+        <dt>Description</dt>
+        <dd data-detail="description"></dd>
+        <dt>Location</dt>
+        <dd data-detail="location"></dd>
+        <dt>Date Found</dt>
+        <dd data-detail="dateFound"></dd>
+        <dt>Status</dt>
+        <dd data-detail="status"></dd>
+    </dl>
+</section>
+
+@* Claim form (EP-17), shown once the item is loaded. novalidate: the page shows its own message next to the field. *@
+<form id="claim-form" class="card details-card" novalidate hidden>
+    <h2>Claim this item</h2>
+
+    <p data-form-message hidden></p>
+
+    <div class="form-field">
+        <label for="claim-proofDetails">Proof details</label>
+        <p class="field-hint">Describe something only the owner knows, for example a mark, a sticker or what is inside.</p>
+        <textarea id="claim-proofDetails" name="proofDetails" rows="5" maxlength="2000" required></textarea>
+        <span class="field-error" data-error-for="proofDetails"></span>
+    </div>
+
+    <button type="submit" class="btn">Submit Claim</button>
+</form>
+
+@section Scripts {
+    <script src="~/js/found-item-details.js" asp-append-version="true"></script>
+}

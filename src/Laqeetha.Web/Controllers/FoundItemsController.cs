@@ -14,6 +14,14 @@ public class FoundItemsController : Controller
         return View();
     }
 
+    // GET /FoundItems/Details/{id} (PG-04, US-17): one found item and the Claim form. Students only.
+    // The page only receives the id; the API decides if the item exists and is still Available (404 otherwise).
+    [Authorize(Policy = Policies.StudentOnly)]
+    public IActionResult Details(int id)
+    {
+        return View(id);
+    }
+
     // GET /FoundItems/Manage (PG-10, US-16): the Security Officer landing page.
     // Every found item in any status, with keyword, location and date-range filters.
     [Authorize(Policy = Policies.OfficerOnly)]
