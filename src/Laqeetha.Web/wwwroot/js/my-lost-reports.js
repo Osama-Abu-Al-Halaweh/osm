@@ -1,4 +1,5 @@
 // My Lost Reports page (PG-06, US-07): the logged-in student's reports with their statuses.
+// Open reports can be deleted after a confirmation (US-09).
 // API data is put on the page as text only (api.setText), never as HTML (NFR-04).
 (function () {
     const container = document.getElementById("my-reports");
@@ -44,6 +45,9 @@
         actions.className = "row-actions";
         if (report.status === "Open") {
             actions.appendChild(buildLink("Edit", "/LostReports/Edit/" + report.id));
+            actions.appendChild(buildButton("Delete", "btn btn-small btn-danger", function () {
+                deleteReport(report);
+            }));
         } else {
             api.setText(actions, "No changes allowed");
         }
@@ -57,6 +61,33 @@
         link.href = url;
         api.setText(link, text);
         return link;
+    }
+
+    function buildButton(text, className, onClick) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = className;
+        api.setText(button, text);
+        button.addEventListener("click", onClick);
+        return button;
+    }
+
+    // US-09: delete only after the student confirms (EP-10). 204 -> the report is gone;
+    // 409 REPORT_RESOLVED -> the API message is shown and the report remains.
+    async function deleteReport(report) {
+        const confirmed = window.confirm("Delete the lost report \"" + report.itemName + "\"? This cannot be undone.");
+        if (!confirmed) {
+            return;
+        }
+
+        const result = await api.delete("/api/lost-reports/" + report.id);
+        if (result.ok) {
+            api.showMessage(container, "The lost report was deleted.", "success");
+        } else {
+            api.showMessage(container, result.error.message, "error");
+        }
+
+        loadReports();
     }
 
     function addCell(row, value) {

@@ -254,3 +254,7 @@ a {
     text-decoration: none;
     margin-right: 4px;
 }
+
+.btn-danger {
+    background-color: #ba2525;
+}

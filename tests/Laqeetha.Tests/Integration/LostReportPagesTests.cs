@@ -101,4 +101,18 @@ public class LostReportPagesTests : IntegrationTestBase
 
         Assert.Contains("src=\"/js/lost-report-form.js", html);
     }
+
+    // ---------- PG-08 Delete action on PG-06 (US-09) ----------
+
+    // The My Lost Reports script asks for a confirmation before it calls EP-10.
+    [Fact]
+    public async Task My_Script_ConfirmsBeforeDeleting()
+    {
+        var client = AuthenticationHelper.CreateClient(Factory);
+
+        var script = await client.GetStringAsync("/js/my-lost-reports.js");
+
+        Assert.Contains("window.confirm(", script);
+        Assert.Contains("api.delete(\"/api/lost-reports/\"", script);
+    }
 }
