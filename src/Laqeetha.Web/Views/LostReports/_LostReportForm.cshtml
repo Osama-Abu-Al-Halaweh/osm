@@ -1,0 +1,27 @@
+@* The Lost Report fields, shared by the create page (US-06) and the edit page (US-08).
+   Each field has a place for its error message (data-error-for), filled by api.js. *@
+<p data-form-message hidden></p>
+
+<div class="form-field">
+    <label for="report-itemName">Item Name</label>
+    <input id="report-itemName" name="itemName" maxlength="100" required />
+    <span class="field-error" data-error-for="itemName"></span>
+</div>
+
+<div class="form-field">
+    <label for="report-description">Description</label>
+    <textarea id="report-description" name="description" rows="4" maxlength="1000" required></textarea>
+    <span class="field-error" data-error-for="description"></span>
+</div>
+
+<div class="form-field">
+    <label for="report-location">Location</label>
+    <input id="report-location" name="location" maxlength="100" required />
+    <span class="field-error" data-error-for="location"></span>
+</div>
+
+<div class="form-field">
+    <label for="report-dateLost">Date Lost</label>
+    <input id="report-dateLost" name="dateLost" type="date" required />
+    <span class="field-error" data-error-for="dateLost"></span>
+</div>
