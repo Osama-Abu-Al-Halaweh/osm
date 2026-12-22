@@ -16,4 +16,7 @@ public interface IFoundItemService
 
     // FR-13: an Officer edits an item while it is Available.
     Task<FoundItemResponse> UpdateAsync(int foundItemId, FoundItemRequest request);
+
+    // FR-14: an Officer deletes an item that is Available and has no claims.
+    Task DeleteAsync(int foundItemId);
 }

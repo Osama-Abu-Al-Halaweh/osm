@@ -118,6 +118,24 @@ public class FoundItemService : IFoundItemService
         return ToResponse(item);
     }
 
+    // FR-14 / EP-16. The controller allows Officers only.
+    // 404 missing -> 409 ITEM_NOT_AVAILABLE (checked first) -> 409 ITEM_HAS_CLAIMS when it has a claim in any status.
+    // In both 409 cases the item and its claims stay (no cascade delete).
+    public async Task DeleteAsync(int foundItemId)
+    {
+        var item = await FindAsync(foundItemId);
+        CheckAvailable(item);
+
+        if (await _foundItems.HasClaimsAsync(foundItemId))
+        {
+            throw new BusinessRuleException(ErrorCodes.ItemHasClaims,
+                "This found item has claims and cannot be deleted.");
+        }
+
+        _foundItems.Remove(item);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     // 409 ITEM_NOT_AVAILABLE: only an Available item can be changed.
     private static void CheckAvailable(FoundItem item)
     {

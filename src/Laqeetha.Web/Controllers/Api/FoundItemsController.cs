@@ -52,4 +52,14 @@ public class FoundItemsController : ControllerBase
     {
         return Ok(await _foundItemService.UpdateAsync(id, request));
     }
+
+    // EP-16: DELETE /api/found-items/{id} -> 204 No Content. Officers only.
+    // Only an Available item with no claims; otherwise 409 ITEM_NOT_AVAILABLE or ITEM_HAS_CLAIMS (checked in the service).
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await _foundItemService.DeleteAsync(id);
+        return NoContent();
+    }
 }
