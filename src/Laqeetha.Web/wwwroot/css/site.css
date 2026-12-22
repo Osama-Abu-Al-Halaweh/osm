@@ -262,3 +262,25 @@ a {
 .btn-secondary {
     background-color: #52606d;
 }
+
+/* Read-only details panel (label on the left, value on the right) */
+.details-card {
+    margin-top: 20px;
+    max-width: 640px;
+}
+
+.details-list {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 6px 12px;
+    margin: 0;
+}
+
+.details-list dt {
+    font-weight: 600;
+}
+
+.details-list dd {
+    margin: 0;
+    white-space: pre-wrap;
+}

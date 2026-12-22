@@ -1,0 +1,56 @@
+@{
+    ViewData["Title"] = "Lost Reports";
+}
+
+<h1>Lost Reports</h1>
+<p>All lost reports submitted by students. This page is read-only.</p>
+
+@* The rows are added by officer-lost-reports.js with the data of GET /api/lost-reports. *@
+<div id="all-reports">
+    <p data-form-message hidden></p>
+
+    <p id="loading">Loading lost reports...</p>
+
+    <p id="empty-state" class="empty-state" hidden>No lost reports have been submitted yet.</p>
+
+    <table id="all-reports-table" class="data-table" hidden>
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Location</th>
+                <th>Date Lost</th>
+                <th>Status</th>
+                <th>Owner</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody id="all-reports-body"></tbody>
+    </table>
+</div>
+
+@* Read-only details of one report, filled with GET /api/lost-reports/{id}. *@
+<section id="report-details" class="card details-card" hidden>
+    <h2>Report Details</h2>
+    <dl class="details-list">
+        <dt>Item Name</dt>
+        <dd data-detail="itemName"></dd>
+        <dt>Description</dt>
+        <dd data-detail="description"></dd>
+        <dt>Location</dt>
+        <dd data-detail="location"></dd>
+        <dt>Date Lost</dt>
+        <dd data-detail="dateLost"></dd>
+        <dt>Status</dt>
+        <dd data-detail="status"></dd>
+        <dt>Owner</dt>
+        <dd data-detail="owner"></dd>
+        <dt>Student ID</dt>
+        <dd data-detail="studentId"></dd>
+        <dt>Reported On</dt>
+        <dd data-detail="createdAt"></dd>
+    </dl>
+</section>
+
+@section Scripts {
+    <script src="~/js/officer-lost-reports.js" asp-append-version="true"></script>
+}

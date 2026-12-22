@@ -28,4 +28,11 @@ public class LostReportsController : Controller
     {
         return View(id);
     }
+
+    // GET /LostReports/All (PG-15, US-11): every report with its owner, read-only. Security Officers only.
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public IActionResult All()
+    {
+        return View();
+    }
 }

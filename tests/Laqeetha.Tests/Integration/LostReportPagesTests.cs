@@ -129,4 +129,60 @@ public class LostReportPagesTests : IntegrationTestBase
         Assert.Contains("\"/resolve\"", script);
         Assert.Contains("if (report.status === \"Open\")", script);
     }
+
+    // ---------- PG-15 Officer Lost Reports (US-11) ----------
+
+    [Fact]
+    public async Task All_Officer_SeesTheTableWithOwnersAndStatuses_AndADetailsPanel()
+    {
+        var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
+
+        var response = await officer.GetAsync("/LostReports/All");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"all-reports-table\"", html);
+        Assert.Contains("<th>Owner</th>", html);
+        Assert.Contains("<th>Status</th>", html);
+        Assert.Contains("id=\"report-details\"", html);
+        Assert.Contains("src=\"/js/officer-lost-reports.js", html);
+    }
+
+    // AC-2: the page offers no edit, delete or resolve actions, and its script only reads (GET).
+    [Fact]
+    public async Task All_HasNoEditDeleteOrResolveActions()
+    {
+        var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
+
+        var html = await officer.GetStringAsync("/LostReports/All");
+        var script = await officer.GetStringAsync("/js/officer-lost-reports.js");
+
+        Assert.DoesNotContain("/LostReports/Edit", html);
+        Assert.DoesNotContain("/LostReports/Edit", script);
+        Assert.DoesNotContain("api.put", script);
+        Assert.DoesNotContain("api.delete", script);
+        Assert.DoesNotContain("api.post", script);
+    }
+
+    [Fact]
+    public async Task All_Anonymous_RedirectsToLogin()
+    {
+        var client = AuthenticationHelper.CreateClient(Factory);
+
+        var response = await client.GetAsync("/LostReports/All");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Account/Login", response.Headers.Location?.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task All_Student_RedirectsToAccessDenied()
+    {
+        var student = await AuthenticationHelper.LoginAsStudentAsync(Factory);
+
+        var response = await student.GetAsync("/LostReports/All");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Home/AccessDenied", response.Headers.Location?.AbsolutePath);
+    }
 }
