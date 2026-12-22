@@ -129,6 +129,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ILostReportService, LostReportService>();
 builder.Services.AddScoped<IFoundItemService, FoundItemService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 // Factories (Factory pattern): NotificationFactory builds the claim notifications.
 builder.Services.AddScoped<INotificationFactory, NotificationFactory>();
