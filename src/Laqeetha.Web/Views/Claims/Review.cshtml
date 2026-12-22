@@ -1,0 +1,52 @@
+@{
+    ViewData["Title"] = "Claims Review";
+}
+
+<h1>Claims Review</h1>
+
+<p>Every claim from students. Open a claim to compare its proof details with the found item.</p>
+
+@* Status filter (EP-19). "All statuses" sends no filter. novalidate: the page shows its own message next to the field. *@
+<form id="filter-form" class="filter-form" novalidate>
+    <p data-form-message hidden></p>
+
+    <div class="filter-row">
+        <div class="form-field">
+            <label for="filter-status">Claim Status</label>
+            <select id="filter-status" name="status">
+                <option value="">All statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+                <option value="Closed">Closed</option>
+            </select>
+            <span class="field-error" data-error-for="status"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn">Filter</button>
+</form>
+
+@* The rows are added by claims-review.js with the data of GET /api/claims (EP-19). *@
+<p id="loading">Loading claims...</p>
+
+<p id="empty-state" class="empty-state" hidden>No claims match the filter.</p>
+
+<table id="claims-table" class="data-table" hidden>
+    <thead>
+        <tr>
+            <th>Item</th>
+            <th>Claimant</th>
+            <th>Student ID</th>
+            <th>Claim Status</th>
+            <th>Item Status</th>
+            <th>Submitted</th>
+            <th>Details</th>
+        </tr>
+    </thead>
+    <tbody id="claims-body"></tbody>
+</table>
+
+@section Scripts {
+    <script src="~/js/claims-review.js" asp-append-version="true"></script>
+}

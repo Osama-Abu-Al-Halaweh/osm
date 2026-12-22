@@ -13,4 +13,23 @@ public class ClaimsController : Controller
     {
         return View();
     }
+
+    // GET /Claims/Review (PG-12, US-19): every claim with a status filter. Security Officers only.
+    // Both Review pages use attribute routes, so /Claims/Review/5 always reaches ReviewDetails (never this action).
+    [HttpGet("/Claims/Review")]
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public IActionResult Review()
+    {
+        return View();
+    }
+
+    // GET /Claims/Review/{id} (PG-13, US-19): one claim with its proof details, the found item and the claimant.
+    // The page only receives the id; the API decides if the claim exists.
+    // The Approve (US-20) and Reject (US-21) actions are added to this page in Sprint 6.
+    [HttpGet("/Claims/Review/{id:int}")]
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public IActionResult ReviewDetails(int id)
+    {
+        return View(id);
+    }
 }
