@@ -13,4 +13,7 @@ public interface IFoundItemService
 
     // FR-15: one item. A Student gets 404 for an item that is not Available (API-D3).
     Task<FoundItemResponse> GetByIdAsync(int foundItemId);
+
+    // FR-13: an Officer edits an item while it is Available.
+    Task<FoundItemResponse> UpdateAsync(int foundItemId, FoundItemRequest request);
 }

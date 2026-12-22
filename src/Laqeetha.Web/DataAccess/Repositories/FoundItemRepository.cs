@@ -66,6 +66,26 @@ public class FoundItemRepository : IFoundItemRepository
         return _db.Claims.AnyAsync(c => c.FoundItemId == foundItemId);
     }
 
+    public async Task<bool> UpdateIfAvailableAsync(
+        int foundItemId,
+        string itemName,
+        string description,
+        string location,
+        DateOnly dateFound)
+    {
+        // UPDATE ... WHERE FoundItemId = @id AND Status = 'Available' (all values are SQL parameters).
+        // If the status changed in the meantime (for example a claim was approved), no row is updated.
+        var changedRows = await _db.FoundItems
+            .Where(f => f.FoundItemId == foundItemId && f.Status == FoundItemStatus.Available)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(f => f.ItemName, itemName)
+                .SetProperty(f => f.Description, description)
+                .SetProperty(f => f.Location, location)
+                .SetProperty(f => f.DateFound, dateFound));
+
+        return changedRows == 1;
+    }
+
     public void Add(FoundItem foundItem)
     {
         _db.FoundItems.Add(foundItem);

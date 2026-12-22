@@ -43,4 +43,13 @@ public class FoundItemsController : ControllerBase
     {
         return Ok(await _foundItemService.GetByIdAsync(id));
     }
+
+    // EP-15: PUT /api/found-items/{id} -> 200 with the updated item. Officers only.
+    // 404 missing, 400 invalid, 409 ITEM_NOT_AVAILABLE when Reserved or Returned (checked in the service).
+    [HttpPut("{id:int}")]
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public async Task<IActionResult> Update(int id, FoundItemRequest request)
+    {
+        return Ok(await _foundItemService.UpdateAsync(id, request));
+    }
 }

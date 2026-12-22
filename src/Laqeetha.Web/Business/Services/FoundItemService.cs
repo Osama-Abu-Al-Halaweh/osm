@@ -89,6 +89,50 @@ public class FoundItemService : IFoundItemService
         return ToResponse(item);
     }
 
+    // FR-13 / EP-15. The controller allows Officers only. Check order (API-D2):
+    // 404 missing -> 400 invalid -> 409 ITEM_NOT_AVAILABLE when Reserved or Returned (the item stays unchanged).
+    public async Task<FoundItemResponse> UpdateAsync(int foundItemId, FoundItemRequest request)
+    {
+        var item = await FindAsync(foundItemId);
+        Validate(request);
+        CheckAvailable(item);
+
+        var itemName = request.ItemName!.Trim();
+        var description = request.Description!.Trim();
+        var location = request.Location!.Trim();
+        var dateFound = request.DateFound!.Value;
+
+        // The update itself is conditional on status Available, so an item that became Reserved
+        // a moment ago (after the check above) is still never changed.
+        var updated = await _foundItems.UpdateIfAvailableAsync(foundItemId, itemName, description, location, dateFound);
+        if (!updated)
+        {
+            throw NotAvailable();
+        }
+
+        // The response shows the saved values.
+        item.ItemName = itemName;
+        item.Description = description;
+        item.Location = location;
+        item.DateFound = dateFound;
+        return ToResponse(item);
+    }
+
+    // 409 ITEM_NOT_AVAILABLE: only an Available item can be changed.
+    private static void CheckAvailable(FoundItem item)
+    {
+        if (item.Status != FoundItemStatus.Available)
+        {
+            throw NotAvailable();
+        }
+    }
+
+    private static BusinessRuleException NotAvailable()
+    {
+        return new BusinessRuleException(ErrorCodes.ItemNotAvailable,
+            "This found item is no longer available and cannot be changed.");
+    }
+
     // 404 NOT_FOUND when the item does not exist.
     private async Task<FoundItem> FindAsync(int foundItemId)
     {
