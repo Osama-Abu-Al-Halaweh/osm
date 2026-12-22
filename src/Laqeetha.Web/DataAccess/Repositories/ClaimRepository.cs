@@ -55,6 +55,12 @@ public class ClaimRepository : IClaimRepository
             .ToListAsync();
     }
 
+    public Task<bool> HasPendingClaimAsync(int foundItemId, int claimantId)
+    {
+        return _db.Claims.AnyAsync(c =>
+            c.FoundItemId == foundItemId && c.ClaimantId == claimantId && c.Status == ClaimStatus.Pending);
+    }
+
     public void Add(Claim claim)
     {
         _db.Claims.Add(claim);

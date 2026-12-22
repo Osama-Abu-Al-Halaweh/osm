@@ -16,5 +16,8 @@ public interface IClaimRepository
     // All claims (optionally only one status), newest first (officer view).
     Task<List<Claim>> GetAllAsync(string? status);
 
+    // True if this student already has a Pending claim on this item (Rejected and Closed claims do not count).
+    Task<bool> HasPendingClaimAsync(int foundItemId, int claimantId);
+
     void Add(Claim claim);
 }
