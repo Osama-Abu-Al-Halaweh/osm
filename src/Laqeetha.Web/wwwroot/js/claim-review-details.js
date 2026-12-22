@@ -1,6 +1,6 @@
 // Claim details page for Security Officers (PG-13, US-19).
 // Shows the proof details, the claimant's name and Student ID (EP-20, Officer view) and the found item (EP-14) (AC-2).
-// US-20: while the claim is Pending, the Officer can approve it after a confirmation (EP-21).
+// US-20 / US-21: while the claim is Pending, the Officer can approve it (EP-21) or reject it (EP-22) after a confirmation.
 // API data and API messages are put on the page as text only (api.setText / api.showMessage), never as HTML (NFR-04).
 (function () {
     const page = document.getElementById("claim-page");
@@ -11,6 +11,7 @@
     const itemSection = document.getElementById("item-section");
     const actionsSection = document.getElementById("claim-actions");
     const approveButton = document.getElementById("approve-button");
+    const rejectButton = document.getElementById("reject-button");
 
     async function loadClaim() {
         const result = await api.get("/api/claims/" + claimId);
@@ -71,6 +72,27 @@
         }
     }
 
+    // US-21: reject after a confirmation. AC-1 Pending -> Rejected (the item does not change).
+    // Success: a message and the refreshed details. Not Pending (409) shows the API message, with refreshed details.
+    async function rejectClaim() {
+        const confirmed = window.confirm(
+            "Reject this claim? The student will be told that the proof was not enough.");
+        if (!confirmed) {
+            return;
+        }
+
+        setActionsDisabled(true);
+        const result = await api.post("/api/claims/" + claimId + "/reject");
+        setActionsDisabled(false);
+
+        await loadClaim();
+        if (result.ok) {
+            api.showMessage(page, "Claim rejected. The student has been notified.", "success");
+        } else {
+            api.showMessage(page, result.error.message, "error");
+        }
+    }
+
     // While a decision is being sent, its buttons cannot be pressed again.
     function setActionsDisabled(disabled) {
         actionsSection.querySelectorAll("button").forEach(function (button) {
@@ -84,5 +106,6 @@
     }
 
     approveButton.addEventListener("click", approveClaim);
+    rejectButton.addEventListener("click", rejectClaim);
     loadClaim();
 })();

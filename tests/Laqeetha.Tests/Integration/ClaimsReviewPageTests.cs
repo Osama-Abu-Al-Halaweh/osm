@@ -49,9 +49,9 @@ public class ClaimsReviewPageTests : IntegrationTestBase
     }
 
     // AC-2: the details page has places for the claim (proof), the claimant and the found item,
-    // and the hidden decision section with the Approve button (US-20).
+    // and the hidden decision section with the Approve (US-20) and Reject (US-21) buttons.
     [Fact]
-    public async Task Officer_DetailsPage_HasClaimClaimantItem_AndTheApproveAction()
+    public async Task Officer_DetailsPage_HasClaimClaimantItem_AndTheDecisionActions()
     {
         var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
 
@@ -66,7 +66,7 @@ public class ClaimsReviewPageTests : IntegrationTestBase
         Assert.Contains("data-item=\"description\"", html);
         Assert.Contains("<section id=\"claim-actions\" class=\"card details-card\" hidden>", html);
         Assert.Contains("<button type=\"button\" class=\"btn\" id=\"approve-button\">Approve Claim</button>", html);
-        Assert.DoesNotContain("reject-button", html);
+        Assert.Contains("<button type=\"button\" class=\"btn btn-danger\" id=\"reject-button\">Reject Claim</button>", html);
         Assert.Contains("src=\"/js/claim-review-details.js", html);
     }
 
@@ -98,6 +98,21 @@ public class ClaimsReviewPageTests : IntegrationTestBase
         Assert.Contains("await loadClaim();", script);
         Assert.Contains("api.showMessage(page, result.error.message, \"error\")", script);
         Assert.Contains("Claim approved.", script);
+    }
+
+    // US-21: Reject asks for a confirmation, calls EP-22, shows a success message or the API message (409),
+    // and refreshes the details.
+    [Fact]
+    public async Task DetailsScript_RejectsAPendingClaim_AfterAConfirmation()
+    {
+        var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
+
+        var script = await officer.GetStringAsync("/js/claim-review-details.js");
+
+        Assert.Contains("api.post(\"/api/claims/\" + claimId + \"/reject\")", script);
+        Assert.Contains("rejectButton.addEventListener(\"click\", rejectClaim);", script);
+        Assert.Contains("Claim rejected.", script);
+        Assert.Equal(2, script.Split("window.confirm(").Length - 1);
     }
 
     [Theory]
