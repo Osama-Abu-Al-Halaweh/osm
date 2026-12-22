@@ -6,6 +6,12 @@ public interface IFoundItemRepository
 {
     Task<FoundItem?> GetByIdAsync(int foundItemId);
 
+    // TT-13 item-row lock. Reads the item AND locks its row until the current transaction ends
+    // (commit or rollback). Call it inside IUnitOfWork.BeginTransactionAsync, as the FIRST data access.
+    // A second transaction that asks for the same lock waits until the first one ends.
+    // Returns null when the item does not exist.
+    Task<FoundItem?> LockByIdAsync(int foundItemId);
+
     // Every filter is optional (null = no filter). Newest DateFound first.
     Task<List<FoundItem>> SearchAsync(
         string? status,

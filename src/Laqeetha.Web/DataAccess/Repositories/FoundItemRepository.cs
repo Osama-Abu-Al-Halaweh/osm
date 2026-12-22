@@ -19,6 +19,23 @@ public class FoundItemRepository : IFoundItemRepository
         return _db.FoundItems.FirstOrDefaultAsync(f => f.FoundItemId == foundItemId);
     }
 
+    public Task<FoundItem?> LockByIdAsync(int foundItemId)
+    {
+        // Without a transaction SQL Server would release the lock as soon as the SELECT ends.
+        if (_db.Database.CurrentTransaction == null)
+        {
+            throw new InvalidOperationException("LockByIdAsync must be called inside a transaction.");
+        }
+
+        // UPDLOCK: an update lock; two transactions cannot hold it on the same row at the same time.
+        // ROWLOCK: lock only this row, not the page or the table.
+        // HOLDLOCK: keep the lock until the transaction ends (commit or rollback).
+        // FromSql turns {foundItemId} into a SQL parameter (@p0): the SQL is never built from strings.
+        return _db.FoundItems
+            .FromSql($"SELECT * FROM FoundItems WITH (UPDLOCK, ROWLOCK, HOLDLOCK) WHERE FoundItemId = {foundItemId}")
+            .FirstOrDefaultAsync();
+    }
+
     public Task<List<FoundItem>> SearchAsync(
         string? status,
         string? keyword,
