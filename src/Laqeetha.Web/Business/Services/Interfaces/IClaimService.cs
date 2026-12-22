@@ -11,6 +11,9 @@ public interface IClaimService
     // FR-17: the caller's own claims, newest first, with the item name and the item's current status.
     Task<ListResponse<ClaimResponse>> GetMyClaimsAsync();
 
-    // FR-17: one claim. Owner Student or any Officer; another Student gets 403 (API-D3).
+    // FR-18: every claim for Officers, newest first, optionally only one status (400 for an unknown status).
+    Task<ListResponse<ClaimResponse>> GetAllAsync(string? status);
+
+    // FR-17 / FR-18: one claim. Owner Student or any Officer (Officers also get the claimant); another Student gets 403.
     Task<ClaimResponse> GetByIdAsync(int claimId);
 }

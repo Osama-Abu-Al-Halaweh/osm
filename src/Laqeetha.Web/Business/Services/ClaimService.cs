@@ -10,6 +10,12 @@ public class ClaimService : IClaimService
 {
     private const int ProofDetailsMaxLength = 2000;
 
+    // The exact Claim status values (the Officer filter accepts only these).
+    private static readonly string[] ClaimStatuses =
+    {
+        ClaimStatus.Pending, ClaimStatus.Approved, ClaimStatus.Rejected, ClaimStatus.Closed
+    };
+
     private readonly IClaimRepository _claims;
     private readonly IFoundItemRepository _foundItems;
     private readonly IUnitOfWork _unitOfWork;
@@ -92,8 +98,23 @@ public class ClaimService : IClaimService
         return new ListResponse<ClaimResponse>(claims.Select(ToResponse).ToList());
     }
 
-    // FR-17 / EP-20. Any logged-in user reaches this; the rules decide:
-    // missing -> 404; another Student's claim -> 403 with no claim data (API-D3); Officers may read every claim (FR-18).
+    // FR-18 / EP-19. The controller allows Officers only. Every claim with the claimant, newest first.
+    // status is optional (empty = all); otherwise it must be exactly Pending, Approved, Rejected or Closed -> else 400.
+    public async Task<ListResponse<ClaimResponse>> GetAllAsync(string? status)
+    {
+        if (!string.IsNullOrWhiteSpace(status) && !ClaimStatuses.Contains(status))
+        {
+            throw new BusinessRuleException(ErrorCodes.ValidationFailed,
+                "Status must be one of: Pending, Approved, Rejected, Closed.", "status");
+        }
+
+        var claims = await _claims.GetAllAsync(string.IsNullOrWhiteSpace(status) ? null : status);
+        return new ListResponse<ClaimResponse>(claims.Select(ToOfficerResponse).ToList());
+    }
+
+    // FR-17 / EP-20 (reused by FR-18). Any logged-in user reaches this; the rules decide:
+    // missing -> 404; another Student's claim -> 403 with no claim data (API-D3);
+    // Officers may read every claim, with the claimant's name and Student ID.
     public async Task<ClaimResponse> GetByIdAsync(int claimId)
     {
         var claim = await _claims.GetByIdAsync(claimId);
@@ -102,7 +123,12 @@ public class ClaimService : IClaimService
             throw new BusinessRuleException(ErrorCodes.NotFound, "The claim was not found.");
         }
 
-        if (!_currentUser.IsOfficer && claim.ClaimantId != _currentUser.UserId)
+        if (_currentUser.IsOfficer)
+        {
+            return ToOfficerResponse(claim);
+        }
+
+        if (claim.ClaimantId != _currentUser.UserId)
         {
             throw new BusinessRuleException(ErrorCodes.Forbidden, "You do not have permission to do this.");
         }
@@ -145,5 +171,21 @@ public class ClaimService : IClaimService
             // SQL Server does not store the kind of a DateTime; the value is UTC, so mark it as UTC ("...Z").
             CreatedAt = DateTime.SpecifyKind(claim.CreatedAt, DateTimeKind.Utc)
         };
+    }
+
+    // The Officer view adds the claimant and the review time (the repository loads the claimant with the claim).
+    private static ClaimResponse ToOfficerResponse(Claim claim)
+    {
+        var response = ToResponse(claim);
+        response.Claimant = new ClaimantResponse
+        {
+            FirstName = claim.Claimant!.FirstName,
+            LastName = claim.Claimant.LastName,
+            StudentId = claim.Claimant.StudentId
+        };
+        response.ReviewedAt = claim.ReviewedAt == null
+            ? null
+            : DateTime.SpecifyKind(claim.ReviewedAt.Value, DateTimeKind.Utc);
+        return response;
     }
 }

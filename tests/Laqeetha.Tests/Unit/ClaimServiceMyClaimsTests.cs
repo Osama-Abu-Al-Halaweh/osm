@@ -37,7 +37,8 @@ public class ClaimServiceMyClaimsTests
             ProofDetails = "Initials inside.",
             Status = ClaimStatus.Pending,
             CreatedAt = new DateTime(2026, 12, 20, 8, 0, 0),
-            FoundItem = new FoundItem { FoundItemId = 5, ItemName = "Black Wallet", Status = itemStatus }
+            FoundItem = new FoundItem { FoundItemId = 5, ItemName = "Black Wallet", Status = itemStatus },
+            Claimant = new User { Id = claimantId, FirstName = "Sara", LastName = "Haddad", StudentId = "S1001" }
         };
     }
 

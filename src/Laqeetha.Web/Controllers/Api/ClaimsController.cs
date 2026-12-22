@@ -28,6 +28,15 @@ public class ClaimsController : ControllerBase
         return Created($"/api/claims/{claim.Id}", claim);
     }
 
+    // EP-19: GET /api/claims?status= -> 200 { items } with every claim and its claimant, newest first. Officers only.
+    // status is optional; an unknown status -> 400 (checked in the service).
+    [HttpGet]
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public async Task<IActionResult> GetAll([FromQuery] string? status)
+    {
+        return Ok(await _claimService.GetAllAsync(status));
+    }
+
     // EP-18: GET /api/claims/my -> 200 { items } with the caller's claims, newest first. Students only.
     [HttpGet("my")]
     [Authorize(Policy = Policies.StudentOnly)]
@@ -36,7 +45,7 @@ public class ClaimsController : ControllerBase
         return Ok(await _claimService.GetMyClaimsAsync());
     }
 
-    // EP-20: GET /api/claims/{id} -> 200. Owner Student or any Officer.
+    // EP-20: GET /api/claims/{id} -> 200. Owner Student or any Officer (Officers also get claimant and reviewedAt).
     // Another Student -> 403 (no claim data), missing -> 404 (checked in the service).
     [HttpGet("{id:int}")]
     [Authorize(Policy = Policies.Authenticated)]
