@@ -54,6 +54,7 @@ public class ApiExceptionFilter : IExceptionFilter
         {
             ErrorCodes.ValidationFailed => StatusCodes.Status400BadRequest,
             ErrorCodes.RegistrationRejected => StatusCodes.Status400BadRequest,
+            ErrorCodes.HandoverNotConfirmed => StatusCodes.Status400BadRequest,   // the request is not valid without the confirmation
             ErrorCodes.InvalidCredentials => StatusCodes.Status401Unauthorized,
             ErrorCodes.Forbidden => StatusCodes.Status403Forbidden,
             ErrorCodes.NotFound => StatusCodes.Status404NotFound,

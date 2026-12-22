@@ -67,6 +67,9 @@ public class ApiErrorMappingTests
     [InlineData(ErrorCodes.NotFound, 404)]
     [InlineData(ErrorCodes.DuplicateValue, 409)]
     [InlineData(ErrorCodes.ClaimNotPending, 409)]
+    [InlineData(ErrorCodes.HandoverNotConfirmed, 400)]
+    [InlineData(ErrorCodes.ClaimNotApproved, 409)]
+    [InlineData(ErrorCodes.ItemNotReserved, 409)]
     public void StatusCodeFor_MapsEachCode(string code, int expectedStatus)
     {
         Assert.Equal(expectedStatus, ApiExceptionFilter.StatusCodeFor(code));
