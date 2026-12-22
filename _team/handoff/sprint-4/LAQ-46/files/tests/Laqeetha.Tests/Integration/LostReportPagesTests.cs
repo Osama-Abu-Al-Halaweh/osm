@@ -1,0 +1,61 @@
+using System.Net;
+
+namespace Laqeetha.Tests.Integration;
+
+// The Lost Report page shells (PG-06, PG-07, PG-15): the role requirement and the page content.
+// The rules behind the pages (validation, ownership, Resolved is final) are tested on the API.
+public class LostReportPagesTests : IntegrationTestBase
+{
+    public LostReportPagesTests(LaqeethaWebApplicationFactory factory)
+        : base(factory)
+    {
+    }
+
+    // ---------- Role requirement ----------
+
+    [Theory]
+    [InlineData("/LostReports/Create")]
+    public async Task StudentPage_Anonymous_RedirectsToLogin(string url)
+    {
+        var client = AuthenticationHelper.CreateClient(Factory);
+
+        var response = await client.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Account/Login", response.Headers.Location?.AbsolutePath);
+    }
+
+    [Theory]
+    [InlineData("/LostReports/Create")]
+    public async Task StudentPage_Officer_RedirectsToAccessDenied(string url)
+    {
+        var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
+
+        var response = await officer.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Home/AccessDenied", response.Headers.Location?.AbsolutePath);
+    }
+
+    // ---------- PG-07 Create (US-06) ----------
+
+    [Fact]
+    public async Task Create_Student_SeesTheFormWithAnErrorPlaceForEveryField()
+    {
+        var student = await AuthenticationHelper.LoginAsStudentAsync(Factory);
+
+        var response = await student.GetAsync("/LostReports/Create");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"lost-report-form\"", html);
+        foreach (var field in new[] { "itemName", "description", "location", "dateLost" })
+        {
+            Assert.Contains($"name=\"{field}\"", html);
+            Assert.Contains($"data-error-for=\"{field}\"", html);
+        }
+
+        Assert.Contains("type=\"date\"", html);
+        Assert.Contains("src=\"/js/lost-report-form.js", html);
+    }
+}

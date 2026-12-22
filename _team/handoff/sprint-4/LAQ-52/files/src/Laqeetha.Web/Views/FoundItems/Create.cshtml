@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Register Found Item";
+}
+
+<h1>Register Found Item</h1>
+<p>Register an item that was handed in to Security. It is saved with status Available.</p>
+
+@* novalidate: the page shows its own messages next to the fields. *@
+<form id="found-item-form" class="card" novalidate>
+    <partial name="_FoundItemForm" />
+
+    <button type="submit" class="btn">Register Item</button>
+</form>
+
+<p><a href="/FoundItems/Manage">Back to Found Items Management</a></p>
+
+@section Scripts {
+    <script src="~/js/found-item-form.js" asp-append-version="true"></script>
+}

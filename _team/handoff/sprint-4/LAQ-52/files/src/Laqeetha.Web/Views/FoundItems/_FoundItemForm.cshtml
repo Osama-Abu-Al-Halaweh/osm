@@ -1,0 +1,33 @@
+@* The Found Item fields, shared by the register page (US-12) and the edit page (US-13).
+   Each field has a place for its error message (data-error-for), filled by api.js. *@
+<p data-form-message hidden></p>
+
+<div class="form-field">
+    <label for="item-itemName">Item Name</label>
+    <input id="item-itemName" name="itemName" maxlength="100" required />
+    <span class="field-error" data-error-for="itemName"></span>
+</div>
+
+<div class="form-field">
+    <label for="item-description">Description</label>
+    @* US-12 AC-2: students see this description, so it must not reveal what only the owner knows. *@
+    <p class="field-hint" id="item-description-hint">
+        Enter a general description without distinguishing features
+        (no serial numbers, contents, names or unique marks). Only the real owner should know those details.
+    </p>
+    <textarea id="item-description" name="description" rows="4" maxlength="1000" required
+              aria-describedby="item-description-hint"></textarea>
+    <span class="field-error" data-error-for="description"></span>
+</div>
+
+<div class="form-field">
+    <label for="item-location">Location</label>
+    <input id="item-location" name="location" maxlength="100" required />
+    <span class="field-error" data-error-for="location"></span>
+</div>
+
+<div class="form-field">
+    <label for="item-dateFound">Date Found</label>
+    <input id="item-dateFound" name="dateFound" type="date" required />
+    <span class="field-error" data-error-for="dateFound"></span>
+</div>

@@ -1,0 +1,65 @@
+@{
+    ViewData["Title"] = "Found Items Management";
+}
+
+<h1>Found Items Management</h1>
+
+<p><a class="btn" href="/FoundItems/Create">Register Found Item</a></p>
+
+@* Filters (EP-13). Empty filters are not sent. novalidate: the page shows its own messages next to the fields. *@
+<form id="filter-form" class="filter-form" novalidate>
+    <p data-form-message hidden></p>
+
+    <div class="filter-row">
+        <div class="form-field">
+            <label for="filter-keyword">Keyword</label>
+            <input id="filter-keyword" name="keyword" placeholder="Item name or description" />
+            <span class="field-error" data-error-for="keyword"></span>
+        </div>
+
+        <div class="form-field">
+            <label for="filter-location">Location</label>
+            <input id="filter-location" name="location" />
+            <span class="field-error" data-error-for="location"></span>
+        </div>
+
+        <div class="form-field">
+            <label for="filter-dateFrom">Date Found From</label>
+            <input id="filter-dateFrom" name="dateFrom" type="date" />
+            <span class="field-error" data-error-for="dateFrom"></span>
+        </div>
+
+        <div class="form-field">
+            <label for="filter-dateTo">Date Found To</label>
+            <input id="filter-dateTo" name="dateTo" type="date" />
+            <span class="field-error" data-error-for="dateTo"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn">Search</button>
+    <button type="button" class="btn btn-secondary" id="clear-filters">Clear</button>
+</form>
+
+@* The rows are added by found-items-manage.js with the data of GET /api/found-items (all statuses for Officers). *@
+<p id="loading">Loading found items...</p>
+
+<p id="empty-state" class="empty-state" hidden>No found items match the filters.</p>
+
+<table id="items-table" class="data-table" hidden>
+    <thead>
+        <tr>
+            <th>Item</th>
+            <th>Description</th>
+            <th>Location</th>
+            <th>Date Found</th>
+            <th>Status</th>
+            <th>Registered</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="items-body"></tbody>
+</table>
+
+@section Scripts {
+    <script src="~/js/found-items-manage.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,20 @@
+@model int
+@{
+    ViewData["Title"] = "Edit Lost Report";
+}
+
+<h1>Edit Lost Report</h1>
+<p>Only an Open report can be changed. A resolved report stays as it is.</p>
+
+@* data-report-id tells lost-report-form.js which report to load (GET) and save (PUT). *@
+<form id="lost-report-form" class="card" novalidate data-report-id="@Model">
+    <partial name="_LostReportForm" />
+
+    <button type="submit" class="btn">Save Changes</button>
+</form>
+
+<p><a href="/LostReports/My">Back to My Lost Reports</a></p>
+
+@section Scripts {
+    <script src="~/js/lost-report-form.js" asp-append-version="true"></script>
+}

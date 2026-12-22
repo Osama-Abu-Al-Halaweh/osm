@@ -1,0 +1,30 @@
+# RUN THE TESTS (Sprint 4)
+#
+# PART 1 - ONE-TIME SETUP: do it once on your computer, not for every ticket.
+# It creates your personal file my-tests.txt on the same Desktop as the osm folder (outside both repositories).
+# The file holds the full one-line test command with YOUR password, read from your Laqeetha\.env file,
+# so you never type the password (no < > brackets, no quotes). Never commit or share this file.
+# Run these lines in PowerShell ONE BY ONE (paste one line, press Enter, then the next):
+$OSM = if (Test-Path "$HOME\OneDrive\Desktop\osm") { "$HOME\OneDrive\Desktop\osm" } else { "$HOME\Desktop\osm" }
+$LAQ = if (Test-Path "$HOME\OneDrive\Desktop\Laqeetha") { "$HOME\OneDrive\Desktop\Laqeetha" } else { "$HOME\Desktop\Laqeetha" }
+$MYTESTS = Join-Path (Split-Path $OSM) "my-tests.txt"
+$PW = ((Get-Content "$LAQ\.env" | Where-Object { $_ -like "MSSQL_SA_PASSWORD=*" }) -replace "^MSSQL_SA_PASSWORD=", "").Trim()
+# This must print True. If it prints False, your Laqeetha folder has no .env file with MSSQL_SA_PASSWORD: ask the team.
+$PW.Length -gt 0
+$LINE = 'docker run --rm --network laqeetha_default -v "${PWD}:/repo:ro" -v laqeetha-nuget:/root/.nuget/packages -e ''ConnectionStrings__TestConnection=Server=db,1433;Database=LaqeethaTestDb;User Id=sa;Password=PASSWORD_HERE;TrustServerCertificate=True'' mcr.microsoft.com/dotnet/sdk:10.0 sh -c "mkdir /w && cd /repo && tar --exclude=bin --exclude=obj --exclude=.git -cf - . | tar -xf - -C /w && cd /w && dotnet test Laqeetha.slnx"'
+$LINE.Replace("PASSWORD_HERE", $PW.Replace("'", "''")) | Set-Content -Path $MYTESTS -Encoding ascii
+# Check: ONE long line that starts with docker run and contains your real password (no < > brackets, no extra quotes).
+Get-Content $MYTESTS
+# If you change the password in .env later, run PART 1 again.
+# If your Laqeetha folder has another name, run: docker network ls
+# and in my-tests.txt replace laqeetha_default with the name that ends in _default.
+#
+# PART 2 - EVERY TIME YOU RUN THE TESTS (the steps.txt of each ticket already contains these lines):
+cd $LAQ
+docker compose up -d db
+# Run 'docker compose ps' again until db shows (healthy).
+docker compose ps
+# Copy the ONE line from Notepad, paste it into PowerShell and press Enter.
+notepad $MYTESTS
+# Success: Passed!  - Failed: 0, Passed: <the number in the ticket's steps.txt>
+docker compose down

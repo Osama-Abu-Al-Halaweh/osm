@@ -1,0 +1,50 @@
+# LAQ-44: Delete Found Item API  (Omar)
+# Run these lines in PowerShell ONE BY ONE, in this order: paste one line, press Enter, wait, then the next.
+# Copy them from this file, never from the PDF. Lines starting with # are explanations: do not run them.
+# Start only after the previous ticket in the order table is merged into Laqeetha main.
+# 1) Find your folders automatically (nothing to edit):
+$OSM = if (Test-Path "$HOME\OneDrive\Desktop\osm") { "$HOME\OneDrive\Desktop\osm" } else { "$HOME\Desktop\osm" }
+$LAQ = if (Test-Path "$HOME\OneDrive\Desktop\Laqeetha") { "$HOME\OneDrive\Desktop\Laqeetha" } else { "$HOME\Desktop\Laqeetha" }
+$MYTESTS = Join-Path (Split-Path $OSM) "my-tests.txt"
+# 2) Get the newest handoff folders:
+cd $OSM
+git pull
+# 3) Start from a clean, up-to-date main:
+cd $LAQ
+git checkout main
+git pull
+# It must say "nothing to commit, working tree clean". If not, STOP and send the output to the team.
+# Never carry another ticket's files into a new branch.
+git status
+# 4) Create this ticket's branch:
+git checkout -b feature/LAQ-44-delete-found-item
+# 5) Copy this ticket's files (robocopy exit codes 0-7 mean success):
+robocopy "$OSM\_team\handoff\sprint-4\LAQ-44\files" "$LAQ" /E
+# 6) (nothing to delete in this ticket)
+# 7) Build. Success: Build succeeded, 0 Warning(s), 0 Error(s).
+dotnet build
+# 8) Tests. Start SQL Server, then run 'docker compose ps' again until db shows (healthy):
+docker compose up -d db
+docker compose ps
+# Open YOUR personal test file (one-time setup: run-tests.txt), copy its ONE line, paste it here and press Enter.
+notepad $MYTESTS
+# The line looks like this (yours has your real password; never type a password here):
+# docker run --rm --network laqeetha_default ... Password=YourRealPassword;... dotnet test Laqeetha.slnx
+# Success: Passed!  - Failed: 0, Passed: 262
+docker compose down
+# 9) Expected: exactly these 5 lines, and nothing from bin/ or obj/:
+#     M src/Laqeetha.Web/Business/Services/FoundItemService.cs
+#     M src/Laqeetha.Web/Business/Services/Interfaces/IFoundItemService.cs
+#     M src/Laqeetha.Web/Controllers/Api/FoundItemsController.cs
+#    ?? tests/Laqeetha.Tests/Integration/DeleteFoundItemTests.cs
+#    ?? tests/Laqeetha.Tests/Unit/FoundItemServiceDeleteTests.cs
+git status --short --untracked-files=all
+# 10) It must print feature/LAQ-44-delete-found-item - NEVER main. If it prints main, STOP and ask the team.
+git branch --show-current
+# 11) Commit and push (warnings like 'LF will be replaced by CRLF' are normal):
+git add -A
+git commit -m "LAQ-44: Delete Found Item API"
+git push -u origin feature/LAQ-44-delete-found-item
+# 12) Open PR.md: its first line is the Pull Request title, the rest is the description.
+notepad "$OSM\_team\handoff\sprint-4\LAQ-44\PR.md"
+# Then open the Pull Request on GitHub (Laqeetha): base main <- your branch.

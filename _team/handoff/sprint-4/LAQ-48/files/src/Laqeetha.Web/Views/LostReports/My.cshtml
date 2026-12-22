@@ -1,0 +1,34 @@
+@{
+    ViewData["Title"] = "My Lost Reports";
+}
+
+<h1>My Lost Reports</h1>
+
+<p><a class="btn" href="/LostReports/Create">Report a Lost Item</a></p>
+
+@* The rows are added by my-lost-reports.js with the data of GET /api/lost-reports/my. *@
+<div id="my-reports">
+    <p data-form-message hidden></p>
+
+    <p id="loading">Loading your lost reports...</p>
+
+    <p id="empty-state" class="empty-state" hidden>You have not reported any lost items yet.</p>
+
+    <table id="reports-table" class="data-table" hidden>
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Description</th>
+                <th>Location</th>
+                <th>Date Lost</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="reports-body"></tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script src="~/js/my-lost-reports.js" asp-append-version="true"></script>
+}
