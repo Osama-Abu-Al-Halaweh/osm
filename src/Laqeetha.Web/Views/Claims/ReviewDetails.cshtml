@@ -54,11 +54,15 @@
     </dl>
 </section>
 
-@* ===== PLACE FOR SPRINT 6: Approve (US-20) and Reject (US-21) — not implemented in US-19 =====
-   US-20 Approve Claim: an Approve button with a confirmation, calling EP-21, goes inside this section.
-   US-21 Reject Claim: a Reject button, calling EP-22, goes inside this section.
-   The section stays hidden until then (see the marked place in claim-review-details.js). *@
+@* The decision actions. claim-review-details.js shows this section only while the claim is Pending.
+   US-20 Approve Claim: asks for a confirmation, then calls EP-21.
+   ===== PLACE FOR US-21: the Reject button goes next to the Approve button ===== *@
 <section id="claim-actions" class="card details-card" hidden>
+    <h2>Decision</h2>
+    <p>Check the proof details against the found item before you decide.</p>
+    <div class="row-actions">
+        <button type="button" class="btn" id="approve-button">Approve Claim</button>
+    </div>
 </section>
 
 @section Scripts {

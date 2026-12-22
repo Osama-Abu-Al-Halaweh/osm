@@ -49,9 +49,9 @@ public class ClaimsReviewPageTests : IntegrationTestBase
     }
 
     // AC-2: the details page has places for the claim (proof), the claimant and the found item,
-    // and a clearly marked, empty and hidden place for the Sprint 6 Approve and Reject actions.
+    // and the hidden decision section with the Approve button (US-20).
     [Fact]
-    public async Task Officer_DetailsPage_HasClaimClaimantItem_AndTheEmptyActionsPlace()
+    public async Task Officer_DetailsPage_HasClaimClaimantItem_AndTheApproveAction()
     {
         var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
 
@@ -65,14 +65,14 @@ public class ClaimsReviewPageTests : IntegrationTestBase
         Assert.Contains("data-claimant=\"studentId\"", html);
         Assert.Contains("data-item=\"description\"", html);
         Assert.Contains("<section id=\"claim-actions\" class=\"card details-card\" hidden>", html);
-        Assert.DoesNotContain("Approve", html);
-        Assert.DoesNotContain("Reject", html);
+        Assert.Contains("<button type=\"button\" class=\"btn\" id=\"approve-button\">Approve Claim</button>", html);
+        Assert.DoesNotContain("reject-button", html);
         Assert.Contains("src=\"/js/claim-review-details.js", html);
     }
 
-    // The details script reads EP-20 and EP-14 only; Approve and Reject are not implemented yet (Sprint 6).
+    // The details script reads EP-20 and EP-14 and fills the page as text.
     [Fact]
-    public async Task DetailsScript_ReadsTheClaimAndItsItem_AndSendsNothing()
+    public async Task DetailsScript_ReadsTheClaimAndItsItem()
     {
         var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
 
@@ -80,9 +80,24 @@ public class ClaimsReviewPageTests : IntegrationTestBase
 
         Assert.Contains("api.get(\"/api/claims/\" + claimId)", script);
         Assert.Contains("api.get(\"/api/found-items/\" + claim.foundItemId)", script);
-        Assert.Contains("PLACE FOR SPRINT 6", script);
-        Assert.DoesNotContain("api.post", script);
         Assert.DoesNotContain("innerHTML", script);
+    }
+
+    // US-20: the actions are shown only for a Pending claim; Approve asks for a confirmation, calls EP-21,
+    // shows a success message or the API message (409), and refreshes the details.
+    [Fact]
+    public async Task DetailsScript_ApprovesAPendingClaim_AfterAConfirmation()
+    {
+        var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
+
+        var script = await officer.GetStringAsync("/js/claim-review-details.js");
+
+        Assert.Contains("actionsSection.hidden = claim.claimStatus !== \"Pending\";", script);
+        Assert.Contains("window.confirm(", script);
+        Assert.Contains("api.post(\"/api/claims/\" + claimId + \"/approve\")", script);
+        Assert.Contains("await loadClaim();", script);
+        Assert.Contains("api.showMessage(page, result.error.message, \"error\")", script);
+        Assert.Contains("Claim approved.", script);
     }
 
     [Theory]

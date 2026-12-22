@@ -1,7 +1,7 @@
 // Claim details page for Security Officers (PG-13, US-19).
 // Shows the proof details, the claimant's name and Student ID (EP-20, Officer view) and the found item (EP-14) (AC-2).
-// The Approve (US-20) and Reject (US-21) actions are added in Sprint 6 at the marked place below.
-// API data is put on the page as text only (api.setText), never as HTML (NFR-04).
+// US-20: while the claim is Pending, the Officer can approve it after a confirmation (EP-21).
+// API data and API messages are put on the page as text only (api.setText / api.showMessage), never as HTML (NFR-04).
 (function () {
     const page = document.getElementById("claim-page");
     const claimId = Number(page.dataset.claimId);
@@ -9,6 +9,8 @@
     const claimSection = document.getElementById("claim-section");
     const claimantSection = document.getElementById("claimant-section");
     const itemSection = document.getElementById("item-section");
+    const actionsSection = document.getElementById("claim-actions");
+    const approveButton = document.getElementById("approve-button");
 
     async function loadClaim() {
         const result = await api.get("/api/claims/" + claimId);
@@ -44,8 +46,36 @@
         });
         itemSection.hidden = false;
 
-        // ===== PLACE FOR SPRINT 6 (US-20 Approve, US-21 Reject) — not implemented in US-19 =====
-        // When claim.claimStatus is "Pending", show the #claim-actions section and connect its buttons here.
+        // The decision actions are only for a Pending claim.
+        actionsSection.hidden = claim.claimStatus !== "Pending";
+    }
+
+    // US-20: approve after a confirmation. AC-1 Pending + Available -> Approved and the item Reserved.
+    // Success: a message and the refreshed details. A conflict (409) shows the API message, also with refreshed details.
+    async function approveClaim() {
+        const confirmed = window.confirm(
+            "Approve this claim? The item will be Reserved for this student and every other pending claim on it will be closed.");
+        if (!confirmed) {
+            return;
+        }
+
+        setActionsDisabled(true);
+        const result = await api.post("/api/claims/" + claimId + "/approve");
+        setActionsDisabled(false);
+
+        await loadClaim();
+        if (result.ok) {
+            api.showMessage(page, "Claim approved. The item is now Reserved for this student.", "success");
+        } else {
+            api.showMessage(page, result.error.message, "error");
+        }
+    }
+
+    // While a decision is being sent, its buttons cannot be pressed again.
+    function setActionsDisabled(disabled) {
+        actionsSection.querySelectorAll("button").forEach(function (button) {
+            button.disabled = disabled;
+        });
     }
 
     // Puts one value in <dd data-{group}="{name}"> as text.
@@ -53,5 +83,6 @@
         api.setText(section.querySelector("[data-" + group + "=\"" + name + "\"]"), value);
     }
 
+    approveButton.addEventListener("click", approveClaim);
     loadClaim();
 })();
