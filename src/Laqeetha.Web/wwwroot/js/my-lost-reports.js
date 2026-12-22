@@ -1,0 +1,53 @@
+// My Lost Reports page (PG-06, US-07): the logged-in student's reports with their statuses.
+// API data is put on the page as text only (api.setText), never as HTML (NFR-04).
+(function () {
+    const container = document.getElementById("my-reports");
+    const loading = document.getElementById("loading");
+    const emptyState = document.getElementById("empty-state");
+    const table = document.getElementById("reports-table");
+    const tableBody = document.getElementById("reports-body");
+
+    // Loads the reports again and redraws the table (newest first, as the API returns them).
+    async function loadReports() {
+        loading.hidden = false;
+        const result = await api.get("/api/lost-reports/my");
+        loading.hidden = true;
+
+        if (!result.ok) {
+            api.showMessage(container, result.error.message, "error");
+            return;
+        }
+
+        const reports = result.data.items;
+        tableBody.replaceChildren();
+        reports.forEach(function (report) {
+            tableBody.appendChild(buildRow(report));
+        });
+
+        // AC-2: no reports -> the empty state instead of the table.
+        emptyState.hidden = reports.length > 0;
+        table.hidden = reports.length === 0;
+    }
+
+    function buildRow(report) {
+        const row = document.createElement("tr");
+        addCell(row, report.itemName);
+        addCell(row, report.description);
+        addCell(row, report.location);
+        addCell(row, report.dateLost);
+
+        const status = addCell(row, report.status);
+        status.className = "status status-" + report.status.toLowerCase();
+
+        return row;
+    }
+
+    function addCell(row, value) {
+        const cell = document.createElement("td");
+        api.setText(cell, value);
+        row.appendChild(cell);
+        return cell;
+    }
+
+    loadReports();
+})();

@@ -201,3 +201,44 @@ a {
 .role-choice label {
     font-weight: normal;
 }
+
+/* Tables of records (for example My Lost Reports) */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: #ffffff;
+    border: 1px solid #d9e2ec;
+}
+
+.data-table th,
+.data-table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #d9e2ec;
+    vertical-align: top;
+}
+
+.data-table th {
+    background-color: #f0f4f8;
+}
+
+.empty-state {
+    padding: 16px;
+    background-color: #ffffff;
+    border: 1px dashed #9aa5b1;
+    border-radius: 6px;
+    color: #52606d;
+}
+
+/* Status labels */
+.status {
+    font-weight: 600;
+}
+
+.status-open {
+    color: #0e5814;
+}
+
+.status-resolved {
+    color: #52606d;
+}
