@@ -13,7 +13,8 @@ public class FoundItemsController : Controller
         return View();
     }
 
-    // GET /FoundItems/Manage (PG-10): the Security Officer landing page (built in a later story).
+    // GET /FoundItems/Manage (PG-10, US-16): the Security Officer landing page.
+    // Every found item in any status, with keyword, location and date-range filters.
     [Authorize(Policy = Policies.OfficerOnly)]
     public IActionResult Manage()
     {
