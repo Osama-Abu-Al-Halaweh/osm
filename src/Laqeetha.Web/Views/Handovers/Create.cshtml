@@ -1,0 +1,48 @@
+@model int
+@{
+    ViewData["Title"] = "Record Handover";
+}
+
+<h1>Record Handover</h1>
+
+<p><a href="/Claims/Review/@Model">Back to the claim</a></p>
+
+@* handover-create.js reads the claim (EP-20) and records the handover (EP-26). *@
+<div id="handover-page" data-claim-id="@Model">
+    <p data-form-message hidden></p>
+
+    <p id="loading">Loading the claim...</p>
+</div>
+
+@* The recipient is shown read-only: it is always the claimant of the claim, never typed in. *@
+<section id="recipient-section" class="card details-card" hidden>
+    <h2>Recipient</h2>
+    <p>Ask for the student card and check that the name and Student ID match.</p>
+    <dl class="details-list">
+        <dt>Name</dt>
+        <dd data-recipient="name"></dd>
+        <dt>Student ID</dt>
+        <dd data-recipient="studentId"></dd>
+        <dt>Item Name</dt>
+        <dd data-recipient="itemName"></dd>
+        <dt>Claim Status</dt>
+        <dd data-recipient="claimStatus"></dd>
+        <dt>Item Status</dt>
+        <dd data-recipient="itemStatus"></dd>
+    </dl>
+</section>
+
+@* Shown only for an Approved claim whose item is Reserved.
+   "Complete Handover" stays disabled until "Confirm Recipient Identity" is pressed (the API also checks it). *@
+<section id="handover-actions" class="card details-card" hidden>
+    <h2>Handover</h2>
+    <p id="identity-state">The recipient's identity is not confirmed yet.</p>
+    <div class="row-actions">
+        <button type="button" class="btn btn-secondary" id="confirm-identity-button">Confirm Recipient Identity</button>
+        <button type="button" class="btn" id="complete-handover-button" disabled>Complete Handover</button>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/handover-create.js" asp-append-version="true"></script>
+}

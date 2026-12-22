@@ -1,6 +1,7 @@
 // Claim details page for Security Officers (PG-13, US-19).
 // Shows the proof details, the claimant's name and Student ID (EP-20, Officer view) and the found item (EP-14) (AC-2).
 // US-20 / US-21: while the claim is Pending, the Officer can approve it (EP-21) or reject it (EP-22) after a confirmation.
+// US-23: an Approved claim links to the handover page (PG-14) while its item is still Reserved.
 // API data and API messages are put on the page as text only (api.setText / api.showMessage), never as HTML (NFR-04).
 (function () {
     const page = document.getElementById("claim-page");
@@ -12,6 +13,9 @@
     const actionsSection = document.getElementById("claim-actions");
     const approveButton = document.getElementById("approve-button");
     const rejectButton = document.getElementById("reject-button");
+    const handoverSection = document.getElementById("handover-section");
+    const handoverText = document.getElementById("handover-text");
+    const handoverLinkPlace = document.getElementById("handover-link-place");
 
     async function loadClaim() {
         const result = await api.get("/api/claims/" + claimId);
@@ -49,6 +53,15 @@
 
         // The decision actions are only for a Pending claim.
         actionsSection.hidden = claim.claimStatus !== "Pending";
+
+        // The handover is only for an Approved claim. The link is shown while the item is still Reserved.
+        const isApproved = claim.claimStatus === "Approved";
+        const canHandOver = isApproved && claim.itemStatus === "Reserved";
+        handoverSection.hidden = !isApproved;
+        handoverLinkPlace.hidden = !canHandOver;
+        api.setText(handoverText, canHandOver
+            ? "Give the item to the student after checking the student card."
+            : "The item was handed over to the student.");
     }
 
     // US-20: approve after a confirmation. AC-1 Pending + Available -> Approved and the item Reserved.

@@ -66,6 +66,16 @@
     </div>
 </section>
 
+@* US-23: the handover page (PG-14) is linked for an Approved claim while its item is still Reserved.
+   claim-review-details.js shows this section for Approved claims and the link only while the item is Reserved. *@
+<section id="handover-section" class="card details-card" hidden>
+    <h2>Handover</h2>
+    <p id="handover-text"></p>
+    <p id="handover-link-place" hidden>
+        <a class="btn" href="/Handovers/Create/@Model">Record Handover</a>
+    </p>
+</section>
+
 @section Scripts {
     <script src="~/js/claim-review-details.js" asp-append-version="true"></script>
 }

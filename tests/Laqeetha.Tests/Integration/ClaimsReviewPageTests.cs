@@ -115,6 +115,22 @@ public class ClaimsReviewPageTests : IntegrationTestBase
         Assert.Equal(2, script.Split("window.confirm(").Length - 1);
     }
 
+    // US-23: the details page links to the handover page (PG-14) for an Approved claim while the item is Reserved.
+    [Fact]
+    public async Task DetailsPage_LinksToTheHandoverPage_ForApprovedClaimsOnly()
+    {
+        var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
+
+        var html = await officer.GetStringAsync("/Claims/Review/5");
+        var script = await officer.GetStringAsync("/js/claim-review-details.js");
+
+        Assert.Contains("<section id=\"handover-section\" class=\"card details-card\" hidden>", html);
+        Assert.Contains("<a class=\"btn\" href=\"/Handovers/Create/5\">Record Handover</a>", html);
+        Assert.Contains("handoverSection.hidden = !isApproved;", script);
+        Assert.Contains("const canHandOver = isApproved && claim.itemStatus === \"Reserved\";", script);
+        Assert.Contains("handoverLinkPlace.hidden = !canHandOver;", script);
+    }
+
     [Theory]
     [InlineData("/Claims/Review")]
     [InlineData("/Claims/Review/5")]
