@@ -284,3 +284,10 @@ a {
     margin: 0;
     white-space: pre-wrap;
 }
+
+/* Help text under a label (for example the Found Item description rule) */
+.field-hint {
+    margin: 0 0 6px;
+    color: #52606d;
+    font-size: 0.9rem;
+}

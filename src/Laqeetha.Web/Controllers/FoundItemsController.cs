@@ -19,4 +19,11 @@ public class FoundItemsController : Controller
     {
         return View();
     }
+
+    // GET /FoundItems/Create (PG-11, US-12): the form to register a found item. Security Officers only.
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public IActionResult Create()
+    {
+        return View();
+    }
 }
