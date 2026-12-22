@@ -1,0 +1,33 @@
+@{
+    ViewData["Title"] = "My Claims";
+}
+
+<h1>My Claims</h1>
+
+<p>Your claims on found items, with the claim status and the item's current status.</p>
+
+@* The rows are added by my-claims.js with the data of GET /api/claims/my (EP-18). *@
+<div id="my-claims">
+    <p data-form-message hidden></p>
+
+    <p id="loading">Loading your claims...</p>
+
+    <p id="empty-state" class="empty-state" hidden>You have not claimed any items yet. <a href="/FoundItems">Browse the found items</a>.</p>
+
+    <table id="claims-table" class="data-table" hidden>
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Proof Details</th>
+                <th>Claim Status</th>
+                <th>Item Status</th>
+                <th>Submitted</th>
+            </tr>
+        </thead>
+        <tbody id="claims-body"></tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script src="~/js/my-claims.js" asp-append-version="true"></script>
+}

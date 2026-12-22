@@ -318,3 +318,20 @@ a {
 .status-returned {
     color: #52606d;
 }
+
+/* Claim statuses (My Claims, Claims Review) */
+.status-pending {
+    color: #8d5b00;
+}
+
+.status-approved {
+    color: #0e5814;
+}
+
+.status-rejected {
+    color: #ba2525;
+}
+
+.status-closed {
+    color: #52606d;
+}
