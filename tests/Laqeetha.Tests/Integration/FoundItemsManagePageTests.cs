@@ -2,7 +2,8 @@ using System.Net;
 
 namespace Laqeetha.Tests.Integration;
 
-// PG-10 /FoundItems/Manage (US-16): the Security Officer list of every found item with filters.
+// PG-10 /FoundItems/Manage (US-16): the Security Officer list of every found item with filters,
+// and the Delete action with confirmation (US-14).
 // The filtering itself (any status, keyword, location, date range) is tested on the API (EP-13).
 public class FoundItemsManagePageTests : IntegrationTestBase
 {
@@ -33,6 +34,7 @@ public class FoundItemsManagePageTests : IntegrationTestBase
         Assert.Contains("<th>Status</th>", html);
         Assert.Contains("id=\"empty-state\"", html);
         Assert.Contains("src=\"/js/found-items-manage.js", html);
+        Assert.Contains("id=\"page-messages\"", html);
         Assert.DoesNotContain("will appear here", html);
     }
 
@@ -46,6 +48,24 @@ public class FoundItemsManagePageTests : IntegrationTestBase
 
         Assert.Contains("if (item.status === \"Available\")", script);
         Assert.Contains("\"/FoundItems/Edit/\" + item.id", script);
+    }
+
+    // US-14: Delete is offered only for Available items (AC-3), asks for a confirmation, calls EP-16,
+    // and shows the API message (for example ITEM_HAS_CLAIMS, AC-2) as text when the item cannot be deleted.
+    [Fact]
+    public async Task Script_DeletesAvailableItemsAfterConfirmation_AndShowsTheApiMessage()
+    {
+        var officer = await AuthenticationHelper.LoginAsOfficerAsync(Factory);
+
+        var script = await officer.GetStringAsync("/js/found-items-manage.js");
+
+        var availableOnly = script.IndexOf("if (item.status === \"Available\")", StringComparison.Ordinal);
+        var deleteButton = script.IndexOf("api.setText(deleteButton, \"Delete\")", StringComparison.Ordinal);
+        Assert.True(availableOnly >= 0 && deleteButton > availableOnly);
+        Assert.Contains("window.confirm(", script);
+        Assert.Contains("api.delete(\"/api/found-items/\" + item.id)", script);
+        Assert.Contains("api.showMessage(pageMessages, result.error.message, \"error\")", script);
+        Assert.DoesNotContain("innerHTML", script);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 // Found Items Management page (PG-10, US-16): every found item in any status (Available, Reserved, Returned),
-// with keyword, location and date-range filters (EP-13 as Officer). Only Available items can be edited (US-13).
+// with keyword, location and date-range filters (EP-13 as Officer). Only Available items can be edited (US-13)
+// or deleted after a confirmation (US-14, EP-16).
 // API data is put on the page as text only (api.setText), never as HTML (NFR-04).
 (function () {
     const filterForm = document.getElementById("filter-form");
@@ -8,14 +9,17 @@
     const emptyState = document.getElementById("empty-state");
     const table = document.getElementById("items-table");
     const tableBody = document.getElementById("items-body");
+    const pageMessages = document.getElementById("page-messages");
 
     filterForm.addEventListener("submit", function (event) {
         event.preventDefault();
+        api.showMessage(pageMessages, "", "");
         loadItems();
     });
 
     clearButton.addEventListener("click", function () {
         filterForm.reset();
+        api.showMessage(pageMessages, "", "");
         loadItems();
     });
 
@@ -69,7 +73,7 @@
 
         addCell(row, new Date(item.createdAt).toLocaleDateString());
 
-        // Only an Available item can be edited (FR-13).
+        // Only an Available item can be edited (FR-13) or deleted (FR-14). Reserved and Returned items get no controls.
         const actions = addCell(row, "");
         actions.className = "row-actions";
         if (item.status === "Available") {
@@ -78,9 +82,37 @@
             editLink.href = "/FoundItems/Edit/" + item.id;
             api.setText(editLink, "Edit");
             actions.appendChild(editLink);
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "btn btn-small btn-danger";
+            api.setText(deleteButton, "Delete");
+            deleteButton.addEventListener("click", function () {
+                deleteItem(item);
+            });
+            actions.appendChild(deleteButton);
         }
 
         return row;
+    }
+
+    // US-14: delete only after the officer confirms (EP-16).
+    // 204 -> the item is removed (AC-1). 409 ITEM_HAS_CLAIMS (AC-2) or ITEM_NOT_AVAILABLE (AC-3) -> the API message
+    // is shown and the item remains. The list is loaded again in both cases.
+    async function deleteItem(item) {
+        const confirmed = window.confirm("Delete the found item \"" + item.itemName + "\"? This cannot be undone.");
+        if (!confirmed) {
+            return;
+        }
+
+        const result = await api.delete("/api/found-items/" + item.id);
+        if (result.ok) {
+            api.showMessage(pageMessages, "The found item was deleted.", "success");
+        } else {
+            api.showMessage(pageMessages, result.error.message, "error");
+        }
+
+        loadItems();
     }
 
     function addCell(row, value) {
