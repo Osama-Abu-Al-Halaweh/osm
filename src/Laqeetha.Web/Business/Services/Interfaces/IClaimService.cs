@@ -16,4 +16,8 @@ public interface IClaimService
 
     // FR-17 / FR-18: one claim. Owner Student or any Officer (Officers also get the claimant); another Student gets 403.
     Task<ClaimResponse> GetByIdAsync(int claimId);
+
+    // FR-19: an Officer approves a Pending claim on an Available item. Claim Approved, item Reserved,
+    // the other Pending claims on the item Closed, notifications for every affected Student; all in one transaction.
+    Task<ClaimResponse> ApproveAsync(int claimId);
 }

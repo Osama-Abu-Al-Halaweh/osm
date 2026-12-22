@@ -53,4 +53,14 @@ public class ClaimsController : ControllerBase
     {
         return Ok(await _claimService.GetByIdAsync(id));
     }
+
+    // EP-21: POST /api/claims/{id}/approve (no body) -> 200 with the claim (Officer view): claimStatus "Approved",
+    // itemStatus "Reserved". Officers only: a Student gets 403. 404 and 409 CLAIM_NOT_PENDING / ITEM_NOT_AVAILABLE
+    // are checked in the service. The reviewer is the caller from the cookie.
+    [HttpPost("{id:int}/approve")]
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public async Task<IActionResult> Approve(int id)
+    {
+        return Ok(await _claimService.ApproveAsync(id));
+    }
 }

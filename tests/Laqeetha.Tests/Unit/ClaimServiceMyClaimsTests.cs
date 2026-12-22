@@ -1,5 +1,6 @@
 using Laqeetha.Tests.Integration;
 using Laqeetha.Web.Business.DTOs;
+using Laqeetha.Web.Business.Factories;
 using Laqeetha.Web.Business.Services;
 using Laqeetha.Web.Business.Services.Interfaces;
 using Laqeetha.Web.DataAccess.Repositories.Interfaces;
@@ -24,7 +25,8 @@ public class ClaimServiceMyClaimsTests
 
     private ClaimService CreateService()
     {
-        return new ClaimService(_claims.Object, _foundItems.Object, _unitOfWork.Object, _currentUser.Object, new TestTimeProvider());
+        return new ClaimService(_claims.Object, _foundItems.Object, _unitOfWork.Object, _currentUser.Object, new TestTimeProvider(),
+            new Mock<INotificationRepository>().Object, new Mock<INotificationFactory>().Object);
     }
 
     private static Claim NewClaim(int claimId, int claimantId, string itemStatus = FoundItemStatus.Available)

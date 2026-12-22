@@ -1,4 +1,5 @@
 using Laqeetha.Web.Business.DTOs;
+using Laqeetha.Web.Business.Factories;
 using Laqeetha.Web.Business.Services.Interfaces;
 using Laqeetha.Web.DataAccess.Repositories.Interfaces;
 using Laqeetha.Web.Domain.Entities;
@@ -21,19 +22,25 @@ public class ClaimService : IClaimService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _clock;
+    private readonly INotificationRepository _notifications;
+    private readonly INotificationFactory _notificationFactory;
 
     public ClaimService(
         IClaimRepository claims,
         IFoundItemRepository foundItems,
         IUnitOfWork unitOfWork,
         ICurrentUser currentUser,
-        TimeProvider clock)
+        TimeProvider clock,
+        INotificationRepository notifications,
+        INotificationFactory notificationFactory)
     {
         _claims = claims;
         _foundItems = foundItems;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
         _clock = clock;
+        _notifications = notifications;
+        _notificationFactory = notificationFactory;
     }
 
     // FR-16 / EP-17. The controller allows Students only (an Officer gets 403).
@@ -134,6 +141,57 @@ public class ClaimService : IClaimService
         }
 
         return ToResponse(claim);
+    }
+
+    // FR-19 / EP-21. The controller allows Officers only (a Student gets 403).
+    // Check order (API-D2): 404 claim missing -> 409 CLAIM_NOT_PENDING -> 409 ITEM_NOT_AVAILABLE.
+    // ONE transaction whose FIRST data access is the TT-13 item-row lock, found through the claim (LockByClaimIdAsync).
+    // A Submit, a Reject, a Handover or another Approve on the same item waits until this one commits,
+    // so two approvals can never both succeed and no Pending claim is left on a Reserved item.
+    // Everything below is saved together; a 409 throws before anything is saved, so nothing changes.
+    public async Task<ClaimResponse> ApproveAsync(int claimId)
+    {
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+        var item = await _foundItems.LockByClaimIdAsync(claimId);
+        var claim = item == null ? null : await _claims.GetByIdAsync(claimId);
+        if (item == null || claim == null)
+        {
+            throw new BusinessRuleException(ErrorCodes.NotFound, "The claim was not found.");
+        }
+
+        if (claim.Status != ClaimStatus.Pending)
+        {
+            throw new BusinessRuleException(ErrorCodes.ClaimNotPending,
+                "Only a pending claim can be approved. This claim was already decided or closed.");
+        }
+
+        if (item.Status != FoundItemStatus.Available)
+        {
+            throw new BusinessRuleException(ErrorCodes.ItemNotAvailable,
+                "This found item is no longer available, so the claim cannot be approved.");
+        }
+
+        // BR-13: the claim is Approved by the caller (from the cookie) at the current time; the item is Reserved.
+        claim.Status = ClaimStatus.Approved;
+        claim.ReviewedById = _currentUser.UserId;
+        claim.ReviewedAt = _clock.GetUtcNow().UtcDateTime;
+        item.Status = FoundItemStatus.Reserved;
+        _notifications.Add(_notificationFactory.Create(claim, NotificationType.ClaimApproved));
+
+        // BR-14 / BR-15: every OTHER Pending claim on this item is Closed (no reviewer: CK_Claim_Review),
+        // and its Student gets a ClaimClosed notification. Rejected and Closed claims stay as they are.
+        var claimsOnItem = await _claims.GetByFoundItemAsync(item.FoundItemId);
+        foreach (var other in claimsOnItem.Where(c => c.ClaimId != claim.ClaimId && c.Status == ClaimStatus.Pending))
+        {
+            other.Status = ClaimStatus.Closed;
+            _notifications.Add(_notificationFactory.Create(other, NotificationType.ClaimClosed));
+        }
+
+        await _unitOfWork.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return ToOfficerResponse(claim);
     }
 
     // Proof details are mandatory (not only spaces) and at most 2000 characters (after trimming).

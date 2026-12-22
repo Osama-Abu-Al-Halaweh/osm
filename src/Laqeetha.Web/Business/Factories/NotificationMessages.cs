@@ -14,8 +14,9 @@ public static class NotificationMessages
         "Your claim was rejected because the proof you gave was not enough to show that the item is yours. "
         + "You can visit the campus security office if you have questions.";
 
+    // Sent when another Student's claim on the same item is approved (BR-15): this claim is Closed.
     public const string ClaimClosed =
-        "Your item was handed over to you. Your claim is now closed.";
+        "Your claim was closed because another claim on this item was approved.";
 
     // The text for a notification type (for example to fill "message" in the notification response).
     public static string For(string type)

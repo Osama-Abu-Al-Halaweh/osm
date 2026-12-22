@@ -12,6 +12,12 @@ public interface IFoundItemRepository
     // Returns null when the item does not exist.
     Task<FoundItem?> LockByIdAsync(int foundItemId);
 
+    // The same TT-13 item-row lock, for operations that receive a claim id (Approve, Reject, Handover).
+    // One statement finds the claim's item and locks the item row; the claim is NOT read or locked before.
+    // Call it inside a transaction as the FIRST data access, then read the claim.
+    // Returns null when the claim does not exist.
+    Task<FoundItem?> LockByClaimIdAsync(int claimId);
+
     // Every filter is optional (null = no filter). Newest DateFound first.
     Task<List<FoundItem>> SearchAsync(
         string? status,

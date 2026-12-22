@@ -1,5 +1,6 @@
 using Laqeetha.Tests.Integration;
 using Laqeetha.Web.Business.DTOs;
+using Laqeetha.Web.Business.Factories;
 using Laqeetha.Web.Business.Services;
 using Laqeetha.Web.Business.Services.Interfaces;
 using Laqeetha.Web.DataAccess.Repositories.Interfaces;
@@ -48,7 +49,8 @@ public class ClaimServiceSubmitTests
 
     private ClaimService CreateService()
     {
-        return new ClaimService(_claims.Object, _foundItems.Object, _unitOfWork.Object, _currentUser.Object, _clock);
+        return new ClaimService(_claims.Object, _foundItems.Object, _unitOfWork.Object, _currentUser.Object, _clock,
+            new Mock<INotificationRepository>().Object, new Mock<INotificationFactory>().Object);
     }
 
     private static ClaimRequest Request(string? proofDetails = "My initials are inside.", int? foundItemId = 5)

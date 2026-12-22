@@ -36,6 +36,30 @@ public class FoundItemRepository : IFoundItemRepository
             .FirstOrDefaultAsync();
     }
 
+    public Task<FoundItem?> LockByClaimIdAsync(int claimId)
+    {
+        if (_db.Database.CurrentTransaction == null)
+        {
+            throw new InvalidOperationException("LockByClaimIdAsync must be called inside a transaction.");
+        }
+
+        // ONE statement finds the claim's item AND takes the same item-row lock as LockByIdAsync.
+        // FoundItems: UPDLOCK, ROWLOCK, HOLDLOCK (see LockByIdAsync).
+        // Claims: READUNCOMMITTED = read the claim's FoundItemId without locking the claim row.
+        // So nothing is locked before the item row, and the order stays "item row first, then claim rows".
+        // (If the claim row were locked here, two approvals on the same item could deadlock:
+        // each one would hold its own claim row while the other wants to close it.)
+        // This is safe because a claim's FoundItemId never changes; the claim itself is read again AFTER this lock.
+        // {claimId} becomes a SQL parameter (@p0).
+        return _db.FoundItems
+            .FromSql($"""
+                SELECT f.* FROM FoundItems AS f WITH (UPDLOCK, ROWLOCK, HOLDLOCK)
+                INNER JOIN Claims AS c WITH (READUNCOMMITTED) ON c.FoundItemId = f.FoundItemId
+                WHERE c.ClaimId = {claimId}
+                """)
+            .FirstOrDefaultAsync();
+    }
+
     public Task<List<FoundItem>> SearchAsync(
         string? status,
         string? keyword,

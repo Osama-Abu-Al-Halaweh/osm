@@ -92,6 +92,39 @@ public class ItemRowLockTests : IntegrationTestBase
         Assert.Equal("Blue Umbrella", lockedBySecond.ItemName);
     }
 
+    // LockByClaimIdAsync (Approve, Reject, Handover) finds the item through the claim; null for a missing claim.
+    [Fact]
+    public async Task LockByClaimId_ReturnsTheClaimsItem_OrNullWhenTheClaimDoesNotExist()
+    {
+        var item = await TestFoundItems.CreateAsync(Factory);
+        var student = await TestUsers.CreateStudentAsync(Factory);
+        var claim = await TestClaims.CreateAsync(Factory, item.FoundItemId, student.Id);
+        await using var session = await ItemRowLockSession.StartAsync(Factory);
+
+        var locked = await session.FoundItems.LockByClaimIdAsync(claim.ClaimId);
+        var missing = await session.FoundItems.LockByClaimIdAsync(999999);
+
+        Assert.NotNull(locked);
+        Assert.Equal(item.FoundItemId, locked.FoundItemId);
+        Assert.Null(missing);
+    }
+
+    // It is the SAME lock as LockByIdAsync (used by Submit): while it is held, the item cannot be locked by id.
+    [Fact]
+    public async Task LockByClaimId_TakesTheSameItemRowLock_AsLockById()
+    {
+        var item = await TestFoundItems.CreateAsync(Factory);
+        var student = await TestUsers.CreateStudentAsync(Factory);
+        var claim = await TestClaims.CreateAsync(Factory, item.FoundItemId, student.Id);
+        await using var first = await ItemRowLockSession.StartAsync(Factory);
+        await using var second = await ItemRowLockSession.StartAsync(Factory, lockTimeoutZero: true);
+
+        await first.FoundItems.LockByClaimIdAsync(claim.ClaimId);
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => second.FoundItems.LockByIdAsync(item.FoundItemId));
+
+        Assert.Equal(LockTimeoutError, FindSqlException(error).Number);
+    }
+
     // Outside a transaction the lock would end with the SELECT, so the method refuses to run.
     [Fact]
     public async Task Lock_OutsideATransaction_Throws()

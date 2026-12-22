@@ -92,6 +92,38 @@ public sealed class ItemRowLockSession : IAsyncDisposable
         }
     }
 
+    // Waits until SQL Server reports at least `count` blocked requests in the test database
+    // (for example two HTTP requests that both wait for the item-row lock held by a test session).
+    // Like WaitForSessionsBlockedByAsync, it waits for a condition, never for a fixed time (it gives up after 30 seconds).
+    public static async Task WaitForBlockedRequestsAsync(LaqeethaWebApplicationFactory factory, int count)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+
+        await using var connection = new SqlConnection(factory.ConnectionString);
+        await connection.OpenAsync();
+
+        while (true)
+        {
+            await using (var command = new SqlCommand(
+                "SELECT COUNT(*) FROM sys.dm_exec_requests WHERE blocking_session_id <> 0 AND database_id = DB_ID()",
+                connection))
+            {
+                var blocked = (int)(await command.ExecuteScalarAsync())!;
+                if (blocked >= count)
+                {
+                    return;
+                }
+            }
+
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new TimeoutException($"Fewer than {count} requests were blocked.");
+            }
+
+            await Task.Delay(50);
+        }
+    }
+
     // Disposing the transaction without a commit rolls it back and releases its locks.
     public async ValueTask DisposeAsync()
     {
