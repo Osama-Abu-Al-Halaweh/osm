@@ -27,4 +27,21 @@ public class ClaimsController : ControllerBase
         var claim = await _claimService.SubmitAsync(request);
         return Created($"/api/claims/{claim.Id}", claim);
     }
+
+    // EP-18: GET /api/claims/my -> 200 { items } with the caller's claims, newest first. Students only.
+    [HttpGet("my")]
+    [Authorize(Policy = Policies.StudentOnly)]
+    public async Task<IActionResult> GetMine()
+    {
+        return Ok(await _claimService.GetMyClaimsAsync());
+    }
+
+    // EP-20: GET /api/claims/{id} -> 200. Owner Student or any Officer.
+    // Another Student -> 403 (no claim data), missing -> 404 (checked in the service).
+    [HttpGet("{id:int}")]
+    [Authorize(Policy = Policies.Authenticated)]
+    public async Task<IActionResult> GetById(int id)
+    {
+        return Ok(await _claimService.GetByIdAsync(id));
+    }
 }

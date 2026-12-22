@@ -84,6 +84,32 @@ public class ClaimService : IClaimService
         return ToResponse(claim);
     }
 
+    // FR-17 / EP-18. The controller allows Students only; only the caller's claims are returned, newest first.
+    // itemStatus is the item's CURRENT status, so Reserved and Returned items still show their name and status.
+    public async Task<ListResponse<ClaimResponse>> GetMyClaimsAsync()
+    {
+        var claims = await _claims.GetByClaimantAsync(_currentUser.UserId);
+        return new ListResponse<ClaimResponse>(claims.Select(ToResponse).ToList());
+    }
+
+    // FR-17 / EP-20. Any logged-in user reaches this; the rules decide:
+    // missing -> 404; another Student's claim -> 403 with no claim data (API-D3); Officers may read every claim (FR-18).
+    public async Task<ClaimResponse> GetByIdAsync(int claimId)
+    {
+        var claim = await _claims.GetByIdAsync(claimId);
+        if (claim == null)
+        {
+            throw new BusinessRuleException(ErrorCodes.NotFound, "The claim was not found.");
+        }
+
+        if (!_currentUser.IsOfficer && claim.ClaimantId != _currentUser.UserId)
+        {
+            throw new BusinessRuleException(ErrorCodes.Forbidden, "You do not have permission to do this.");
+        }
+
+        return ToResponse(claim);
+    }
+
     // Proof details are mandatory (not only spaces) and at most 2000 characters (after trimming).
     private static string ValidateProofDetails(string? proofDetails)
     {
