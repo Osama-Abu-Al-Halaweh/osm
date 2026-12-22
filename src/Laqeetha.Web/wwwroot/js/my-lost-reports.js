@@ -1,5 +1,6 @@
 // My Lost Reports page (PG-06, US-07): the logged-in student's reports with their statuses.
-// Open reports can be deleted after a confirmation (US-09).
+// Open reports can be deleted (US-09) or marked Resolved (US-10) after a confirmation.
+// Resolved reports are final: they get no edit, delete or resolve controls.
 // API data is put on the page as text only (api.setText), never as HTML (NFR-04).
 (function () {
     const container = document.getElementById("my-reports");
@@ -48,6 +49,9 @@
             actions.appendChild(buildButton("Delete", "btn btn-small btn-danger", function () {
                 deleteReport(report);
             }));
+            actions.appendChild(buildButton("Mark Resolved", "btn btn-small btn-secondary", function () {
+                resolveReport(report);
+            }));
         } else {
             api.setText(actions, "No changes allowed");
         }
@@ -83,6 +87,25 @@
         const result = await api.delete("/api/lost-reports/" + report.id);
         if (result.ok) {
             api.showMessage(container, "The lost report was deleted.", "success");
+        } else {
+            api.showMessage(container, result.error.message, "error");
+        }
+
+        loadReports();
+    }
+
+    // US-10: Open -> Resolved after the student confirms (EP-11). Resolved is final, so the list is
+    // redrawn without controls for that report. 409 REPORT_RESOLVED -> the API message is shown.
+    async function resolveReport(report) {
+        const confirmed = window.confirm("Mark the lost report \"" + report.itemName +
+            "\" as resolved? After this it cannot be edited or deleted.");
+        if (!confirmed) {
+            return;
+        }
+
+        const result = await api.post("/api/lost-reports/" + report.id + "/resolve");
+        if (result.ok) {
+            api.showMessage(container, "The lost report is now resolved.", "success");
         } else {
             api.showMessage(container, result.error.message, "error");
         }

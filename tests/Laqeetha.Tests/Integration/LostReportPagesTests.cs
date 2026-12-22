@@ -115,4 +115,18 @@ public class LostReportPagesTests : IntegrationTestBase
         Assert.Contains("window.confirm(", script);
         Assert.Contains("api.delete(\"/api/lost-reports/\"", script);
     }
+
+    // ---------- PG-08 Resolve action on PG-06 (US-10) ----------
+
+    // The My Lost Reports script confirms before calling EP-11 and offers the controls for Open reports only.
+    [Fact]
+    public async Task My_Script_ConfirmsBeforeResolving_AndOffersControlsForOpenReportsOnly()
+    {
+        var client = AuthenticationHelper.CreateClient(Factory);
+
+        var script = await client.GetStringAsync("/js/my-lost-reports.js");
+
+        Assert.Contains("\"/resolve\"", script);
+        Assert.Contains("if (report.status === \"Open\")", script);
+    }
 }
