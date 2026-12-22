@@ -27,4 +27,12 @@ public class FoundItemsController : Controller
     {
         return View();
     }
+
+    // GET /FoundItems/Edit/{id} (PG-11, US-13): the same form, filled with the item. Security Officers only.
+    // The page only receives the id; the API decides if the item exists and is still Available.
+    [Authorize(Policy = Policies.OfficerOnly)]
+    public IActionResult Edit(int id)
+    {
+        return View(id);
+    }
 }

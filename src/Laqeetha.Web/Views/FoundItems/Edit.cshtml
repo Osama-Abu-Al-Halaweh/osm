@@ -1,0 +1,20 @@
+@model int
+@{
+    ViewData["Title"] = "Edit Found Item";
+}
+
+<h1>Edit Found Item</h1>
+<p>Only an Available item can be changed. Reserved and Returned items stay as they are.</p>
+
+@* data-item-id tells found-item-form.js which item to load (GET) and save (PUT). *@
+<form id="found-item-form" class="card" novalidate data-item-id="@Model">
+    <partial name="_FoundItemForm" />
+
+    <button type="submit" class="btn">Save Changes</button>
+</form>
+
+<p><a href="/FoundItems/Manage">Back to Found Items Management</a></p>
+
+@section Scripts {
+    <script src="~/js/found-item-form.js" asp-append-version="true"></script>
+}
