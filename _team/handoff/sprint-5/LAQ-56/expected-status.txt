@@ -1,0 +1,11 @@
+ M src/Laqeetha.Web/DataAccess/Repositories/ClaimRepository.cs
+ M src/Laqeetha.Web/DataAccess/Repositories/Interfaces/IClaimRepository.cs
+ M src/Laqeetha.Web/Program.cs
+?? src/Laqeetha.Web/Business/DTOs/ClaimRequest.cs
+?? src/Laqeetha.Web/Business/DTOs/ClaimResponse.cs
+?? src/Laqeetha.Web/Business/Services/ClaimService.cs
+?? src/Laqeetha.Web/Business/Services/Interfaces/IClaimService.cs
+?? src/Laqeetha.Web/Controllers/Api/ClaimsController.cs
+?? tests/Laqeetha.Tests/Integration/SubmitClaimTests.cs
+?? tests/Laqeetha.Tests/Integration/TestClaims.cs
+?? tests/Laqeetha.Tests/Unit/ClaimServiceSubmitTests.cs

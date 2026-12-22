@@ -1,0 +1,149 @@
+using Laqeetha.Web.Business.DTOs;
+using Laqeetha.Web.Business.Services.Interfaces;
+using Laqeetha.Web.DataAccess.Repositories.Interfaces;
+using Laqeetha.Web.Domain.Entities;
+
+namespace Laqeetha.Web.Business.Services;
+
+// All Claim business rules. The controller only passes the request and returns the result.
+public class ClaimService : IClaimService
+{
+    private const int ProofDetailsMaxLength = 2000;
+
+    private readonly IClaimRepository _claims;
+    private readonly IFoundItemRepository _foundItems;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICurrentUser _currentUser;
+    private readonly TimeProvider _clock;
+
+    public ClaimService(
+        IClaimRepository claims,
+        IFoundItemRepository foundItems,
+        IUnitOfWork unitOfWork,
+        ICurrentUser currentUser,
+        TimeProvider clock)
+    {
+        _claims = claims;
+        _foundItems = foundItems;
+        _unitOfWork = unitOfWork;
+        _currentUser = currentUser;
+        _clock = clock;
+    }
+
+    // FR-16 / EP-17. The controller allows Students only (an Officer gets 403).
+    // Check order (API-D2): 404 item missing -> 400 invalid proof -> 409 ITEM_NOT_AVAILABLE -> 409 CLAIM_ALREADY_PENDING.
+    // Everything runs in ONE transaction whose FIRST data access is the TT-13 item-row lock (item row, then Claim rows).
+    // So a Submit and an Approve on the same item run one after the other: the status read here cannot change before the commit.
+    public async Task<ClaimResponse> SubmitAsync(ClaimRequest request)
+    {
+        // Without an item id there is nothing to look up: 400 next to the field.
+        if (request.FoundItemId == null)
+        {
+            throw new BusinessRuleException(ErrorCodes.ValidationFailed,
+                "Please choose the found item you want to claim.", "foundItemId");
+        }
+
+        // If anything below throws, the transaction is disposed without a commit: it rolls back and releases the lock.
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+        var item = await _foundItems.LockByIdAsync(request.FoundItemId.Value);
+        if (item == null)
+        {
+            throw new BusinessRuleException(ErrorCodes.NotFound, "The found item was not found.");
+        }
+
+        var proofDetails = ValidateProofDetails(request.ProofDetails);
+
+        if (item.Status != FoundItemStatus.Available)
+        {
+            throw new BusinessRuleException(ErrorCodes.ItemNotAvailable,
+                "This found item is no longer available, so it cannot be claimed.");
+        }
+
+        // One Pending claim per Student and item. Rejected or Closed claims do not count: the Student may claim again.
+        if (await _claims.HasPendingClaimAsync(item.FoundItemId, _currentUser.UserId))
+        {
+            throw new BusinessRuleException(ErrorCodes.ClaimAlreadyPending,
+                "You already have a pending claim on this item.");
+        }
+
+        var claim = new Claim
+        {
+            FoundItemId = item.FoundItemId,
+            FoundItem = item,
+            ClaimantId = _currentUser.UserId,
+            ProofDetails = proofDetails,
+            Status = ClaimStatus.Pending,
+            CreatedAt = _clock.GetUtcNow().UtcDateTime
+        };
+
+        _claims.Add(claim);
+        await _unitOfWork.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return ToResponse(claim);
+    }
+
+    // FR-17 / EP-18. The controller allows Students only; only the caller's claims are returned, newest first.
+    // itemStatus is the item's CURRENT status, so Reserved and Returned items still show their name and status.
+    public async Task<ListResponse<ClaimResponse>> GetMyClaimsAsync()
+    {
+        var claims = await _claims.GetByClaimantAsync(_currentUser.UserId);
+        return new ListResponse<ClaimResponse>(claims.Select(ToResponse).ToList());
+    }
+
+    // FR-17 / EP-20. Any logged-in user reaches this; the rules decide:
+    // missing -> 404; another Student's claim -> 403 with no claim data (API-D3); Officers may read every claim (FR-18).
+    public async Task<ClaimResponse> GetByIdAsync(int claimId)
+    {
+        var claim = await _claims.GetByIdAsync(claimId);
+        if (claim == null)
+        {
+            throw new BusinessRuleException(ErrorCodes.NotFound, "The claim was not found.");
+        }
+
+        if (!_currentUser.IsOfficer && claim.ClaimantId != _currentUser.UserId)
+        {
+            throw new BusinessRuleException(ErrorCodes.Forbidden, "You do not have permission to do this.");
+        }
+
+        return ToResponse(claim);
+    }
+
+    // Proof details are mandatory (not only spaces) and at most 2000 characters (after trimming).
+    private static string ValidateProofDetails(string? proofDetails)
+    {
+        string? message = null;
+        if (string.IsNullOrWhiteSpace(proofDetails))
+        {
+            message = "Proof details are required.";
+        }
+        else if (proofDetails.Trim().Length > ProofDetailsMaxLength)
+        {
+            message = $"Proof details must be at most {ProofDetailsMaxLength} characters.";
+        }
+
+        if (message != null)
+        {
+            throw new BusinessRuleException(ErrorCodes.ValidationFailed, message, "proofDetails");
+        }
+
+        return proofDetails!.Trim();
+    }
+
+    // The Student view. The claim's found item must be loaded (the repository includes it).
+    private static ClaimResponse ToResponse(Claim claim)
+    {
+        return new ClaimResponse
+        {
+            Id = claim.ClaimId,
+            FoundItemId = claim.FoundItemId,
+            ItemName = claim.FoundItem!.ItemName,
+            ClaimStatus = claim.Status,
+            ItemStatus = claim.FoundItem.Status,
+            ProofDetails = claim.ProofDetails,
+            // SQL Server does not store the kind of a DateTime; the value is UTC, so mark it as UTC ("...Z").
+            CreatedAt = DateTime.SpecifyKind(claim.CreatedAt, DateTimeKind.Utc)
+        };
+    }
+}

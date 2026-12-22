@@ -1,0 +1,6 @@
+ M src/Laqeetha.Web/Controllers/ClaimsController.cs
+?? src/Laqeetha.Web/Views/Claims/Review.cshtml
+?? src/Laqeetha.Web/Views/Claims/ReviewDetails.cshtml
+?? src/Laqeetha.Web/wwwroot/js/claim-review-details.js
+?? src/Laqeetha.Web/wwwroot/js/claims-review.js
+?? tests/Laqeetha.Tests/Integration/ClaimsReviewPageTests.cs

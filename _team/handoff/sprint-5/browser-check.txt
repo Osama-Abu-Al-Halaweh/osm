@@ -1,0 +1,19 @@
+# MANUAL BROWSER CHECK (Sprint 5) - Osama, after LAQ-63 is merged.
+# Run the lines ONE BY ONE. Keep this window open while you test.
+$D = [Environment]::GetFolderPath("Desktop")
+if (-not (Test-Path "$D\osm")) { $D = "$HOME\OneDrive\Desktop" }
+$LAQ = "$D\Laqeetha"
+cd $LAQ
+git checkout main
+git pull
+docker compose up -d db
+$F = Get-Content "$LAQ\.env"
+$F = $F | Where-Object { $_ -like "MSSQL_SA_PASSWORD=*" }
+$PW = ($F -replace "^MSSQL_SA_PASSWORD=", "").Trim()
+$CS = "Server=localhost,1433;Database=LaqeethaDb;"
+$CS += "User Id=sa;Password=$PW;TrustServerCertificate=True"
+$env:ConnectionStrings__DefaultConnection = $CS
+dotnet run --project src/Laqeetha.Web --launch-profile http
+# Open http://localhost:5297 and follow the table in your PDF.
+# At the end: Ctrl+C in this window, then:
+docker compose down

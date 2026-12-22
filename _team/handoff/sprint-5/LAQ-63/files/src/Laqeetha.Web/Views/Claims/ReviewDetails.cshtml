@@ -1,0 +1,66 @@
+@model int
+@{
+    ViewData["Title"] = "Claim Details";
+}
+
+<h1>Claim Details</h1>
+
+<p><a href="/Claims/Review">Back to Claims Review</a></p>
+
+@* claim-review-details.js reads the claim (EP-20) and then its found item (EP-14), and fills the sections below. *@
+<div id="claim-page" data-claim-id="@Model">
+    <p data-form-message hidden></p>
+
+    <p id="loading">Loading the claim...</p>
+</div>
+
+<section id="claim-section" class="card details-card" hidden>
+    <h2>Claim</h2>
+    <dl class="details-list">
+        <dt>Claim Status</dt>
+        <dd data-claim="claimStatus"></dd>
+        <dt>Proof Details</dt>
+        <dd data-claim="proofDetails"></dd>
+        <dt>Submitted</dt>
+        <dd data-claim="createdAt"></dd>
+        <dt>Reviewed</dt>
+        <dd data-claim="reviewedAt"></dd>
+    </dl>
+</section>
+
+<section id="claimant-section" class="card details-card" hidden>
+    <h2>Claimant</h2>
+    <dl class="details-list">
+        <dt>Name</dt>
+        <dd data-claimant="name"></dd>
+        <dt>Student ID</dt>
+        <dd data-claimant="studentId"></dd>
+    </dl>
+</section>
+
+<section id="item-section" class="card details-card" hidden>
+    <h2>Found Item</h2>
+    <dl class="details-list">
+        <dt>Item Name</dt>
+        <dd data-item="itemName"></dd>
+        <dt>Description</dt>
+        <dd data-item="description"></dd>
+        <dt>Location</dt>
+        <dd data-item="location"></dd>
+        <dt>Date Found</dt>
+        <dd data-item="dateFound"></dd>
+        <dt>Item Status</dt>
+        <dd data-item="status"></dd>
+    </dl>
+</section>
+
+@* ===== PLACE FOR SPRINT 6: Approve (US-20) and Reject (US-21) — not implemented in US-19 =====
+   US-20 Approve Claim: an Approve button with a confirmation, calling EP-21, goes inside this section.
+   US-21 Reject Claim: a Reject button, calling EP-22, goes inside this section.
+   The section stays hidden until then (see the marked place in claim-review-details.js). *@
+<section id="claim-actions" class="card details-card" hidden>
+</section>
+
+@section Scripts {
+    <script src="~/js/claim-review-details.js" asp-append-version="true"></script>
+}

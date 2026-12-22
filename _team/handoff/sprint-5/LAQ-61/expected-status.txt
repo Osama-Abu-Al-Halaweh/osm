@@ -1,0 +1,4 @@
+ M src/Laqeetha.Web/Controllers/FoundItemsController.cs
+?? src/Laqeetha.Web/Views/FoundItems/Details.cshtml
+?? src/Laqeetha.Web/wwwroot/js/found-item-details.js
+?? tests/Laqeetha.Tests/Integration/FoundItemDetailsPageTests.cs

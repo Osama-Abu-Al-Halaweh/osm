@@ -1,0 +1,6 @@
+D  src/Laqeetha.Web/Views/Claims/.gitkeep
+ M src/Laqeetha.Web/wwwroot/css/site.css
+?? src/Laqeetha.Web/Controllers/ClaimsController.cs
+?? src/Laqeetha.Web/Views/Claims/My.cshtml
+?? src/Laqeetha.Web/wwwroot/js/my-claims.js
+?? tests/Laqeetha.Tests/Integration/MyClaimsPageTests.cs

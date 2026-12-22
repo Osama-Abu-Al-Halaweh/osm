@@ -1,0 +1,8 @@
+ M src/Laqeetha.Web/Business/DTOs/ClaimResponse.cs
+ M src/Laqeetha.Web/Business/Services/ClaimService.cs
+ M src/Laqeetha.Web/Business/Services/Interfaces/IClaimService.cs
+ M src/Laqeetha.Web/Controllers/Api/ClaimsController.cs
+ M tests/Laqeetha.Tests/Unit/ClaimServiceMyClaimsTests.cs
+?? src/Laqeetha.Web/Business/DTOs/ClaimantResponse.cs
+?? tests/Laqeetha.Tests/Integration/ClaimsReviewApiTests.cs
+?? tests/Laqeetha.Tests/Unit/ClaimServiceReviewTests.cs
