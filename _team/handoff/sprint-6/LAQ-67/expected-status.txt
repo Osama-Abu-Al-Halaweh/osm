@@ -1,0 +1,10 @@
+ M src/Laqeetha.Web/Controllers/Api/ApiExceptionFilter.cs
+ M src/Laqeetha.Web/Program.cs
+ M tests/Laqeetha.Tests/Unit/ApiErrorMappingTests.cs
+?? src/Laqeetha.Web/Business/DTOs/HandoverRequest.cs
+?? src/Laqeetha.Web/Business/DTOs/HandoverResponse.cs
+?? src/Laqeetha.Web/Business/Services/HandoverService.cs
+?? src/Laqeetha.Web/Business/Services/Interfaces/IHandoverService.cs
+?? src/Laqeetha.Web/Controllers/Api/HandoversController.cs
+?? tests/Laqeetha.Tests/Integration/RecordHandoverTests.cs
+?? tests/Laqeetha.Tests/Unit/HandoverServiceTests.cs

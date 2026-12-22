@@ -1,0 +1,8 @@
+D  src/Laqeetha.Web/Views/Notifications/.gitkeep
+ M src/Laqeetha.Web/Views/Shared/_Layout.cshtml
+ M src/Laqeetha.Web/wwwroot/css/site.css
+?? src/Laqeetha.Web/Controllers/NotificationsController.cs
+?? src/Laqeetha.Web/Views/Notifications/Index.cshtml
+?? src/Laqeetha.Web/wwwroot/js/notifications.js
+?? src/Laqeetha.Web/wwwroot/js/unread-counter.js
+?? tests/Laqeetha.Tests/Integration/NotificationsPageTests.cs

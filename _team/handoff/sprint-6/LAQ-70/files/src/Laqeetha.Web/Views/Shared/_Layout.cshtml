@@ -1,0 +1,75 @@
+@using Laqeetha.Web.Domain.Entities
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var isStudent = User.IsInRole(AppRole.Student);
+    var isOfficer = User.IsInRole(AppRole.SecurityOfficer);
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @* Anti-forgery token: JavaScript sends it in the RequestVerificationToken header on POST, PUT and DELETE. *@
+    <meta name="RequestVerificationToken" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    <title>@ViewData["Title"] - Laqeetha</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-row">
+            <div>
+                <a class="brand" href="/">Laqeetha</a>
+                <span class="tagline">Campus Lost &amp; Found</span>
+            </div>
+
+            @* Navigation bar (PG-16): the links depend on the role of the logged-in user. *@
+            <nav class="site-nav" aria-label="Main navigation">
+                @if (isStudent)
+                {
+                    <a href="/FoundItems">Found Items</a>
+                    <a href="/LostReports/My">My Lost Reports</a>
+                    <a href="/Claims/My">My Claims</a>
+                    <a href="/Notifications">Notifications <span class="badge" id="unread-count">0</span></a>
+                }
+                else if (isOfficer)
+                {
+                    <a href="/FoundItems/Manage">Found Items Management</a>
+                    <a href="/LostReports/All">Lost Reports</a>
+                    <a href="/Claims/Review">Claims Review</a>
+                }
+
+                @if (isAuthenticated)
+                {
+                    <button type="button" class="nav-button" id="logout-button">Logout</button>
+                }
+                else
+                {
+                    <a href="/Account/Login">Login</a>
+                    <a href="/Account/Register">Register</a>
+                }
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            Laqeetha &middot; Palestine Polytechnic University
+        </div>
+    </footer>
+
+    @* Shared Fetch helper used by every page script. *@
+    <script src="~/js/api.js" asp-append-version="true"></script>
+    <script src="~/js/logout.js" asp-append-version="true"></script>
+    @if (isStudent)
+    {
+        @* The unread counter in the navigation bar (US-22): ONE call to EP-24 per page load, no timers. *@
+        <script src="~/js/unread-counter.js" asp-append-version="true"></script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

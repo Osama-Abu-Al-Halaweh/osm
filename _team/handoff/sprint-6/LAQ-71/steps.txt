@@ -1,0 +1,76 @@
+# LAQ-71: Handover page with Confirm Recipient Identity
+# Owner: Osama. Branch: feature/LAQ-71-handover-page
+# Run the lines in PowerShell ONE BY ONE: paste one line,
+# press Enter, wait, then the next line. Never use &&.
+# Copy from this file only (Notepad, Format > Word Wrap OFF),
+# never from the PDF. Lines starting with # are notes.
+# If PowerShell shows >> the line broke: press Ctrl+C, copy again.
+# If you see : or (END) at the bottom of the window, press q.
+# Start only after the previous ticket is merged into
+# Laqeetha main.
+#
+# 1) Your folders and this ticket (nothing to edit):
+$D = [Environment]::GetFolderPath("Desktop")
+if (-not (Test-Path "$D\osm")) { $D = "$HOME\OneDrive\Desktop" }
+$OSM = "$D\osm"
+$LAQ = "$D\Laqeetha"
+$MYTESTS = "$D\my-tests.txt"
+$H = "$OSM\_team\handoff\sprint-6\LAQ-71"
+$B = "feature/LAQ-71-handover-page"
+# Each of the next 3 lines must print True. If one prints False,
+# STOP (for my-tests.txt: do PART 1 of run-tests.txt once).
+Test-Path $OSM
+Test-Path $LAQ
+Test-Path $MYTESTS
+# 2) Get the newest handoff folders:
+cd $OSM
+git pull
+# 3) Start from a clean, up-to-date main:
+cd $LAQ
+git checkout main
+git pull
+# It must say "nothing to commit, working tree clean".
+# If not, STOP and send the output to the team.
+git --no-pager status
+# 4) Create this ticket's branch, then check it:
+git checkout -b $B
+# Must print feature/LAQ-71-handover-page
+# - NEVER main:
+git --no-pager branch --show-current
+# 5) Check the branch again (never main), then copy the files:
+git --no-pager branch --show-current
+# robocopy exit codes 0-7 mean success:
+robocopy "$H\files" "$LAQ" /E
+# 6) Delete the files this ticket removes:
+git rm -q --ignore-unmatch src/Laqeetha.Web/Views/Handovers/.gitkeep
+# 7) Build. Success: Build succeeded, 0 Warning(s), 0 Error(s).
+dotnet build
+# 8) Tests. Start SQL Server:
+docker compose up -d db
+# Run the next line again until db shows (healthy):
+docker compose ps
+# Run your personal test line (from my-tests.txt):
+Invoke-Expression (Get-Content $MYTESTS -Raw)
+# Success: Passed!  - Failed: 0, Passed: 484
+# If that line fails: notepad $MYTESTS, copy its ONE line,
+# paste it here and press Enter.
+docker compose down
+# 9) Changed files. Compare-Object must print NOTHING.
+# If it prints lines, STOP and send them to the team.
+$E = Get-Content "$H\expected-status.txt"
+$A = git --no-pager status --short --untracked-files=all
+Compare-Object $E $A
+# Your changed files (no bin/ or obj/ file may appear):
+$A
+# 10) Last branch check (never main), then commit and push:
+git --no-pager branch --show-current
+git add -A
+$MSG = "LAQ-71: Handover page with Confirm"
+$MSG += " Recipient Identity"
+git commit -m $MSG
+git push -u origin $B
+# Warnings like 'LF will be replaced by CRLF' are normal.
+# 11) Open PR.md: the TITLE line and the DESCRIPTION.
+notepad "$H\PR.md"
+# On GitHub (Laqeetha): open a Pull Request,
+# base main <- your branch.

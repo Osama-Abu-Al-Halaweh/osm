@@ -1,0 +1,14 @@
+ M src/Laqeetha.Web/Business/Factories/NotificationMessages.cs
+ M src/Laqeetha.Web/Business/Services/ClaimService.cs
+ M src/Laqeetha.Web/Business/Services/Interfaces/IClaimService.cs
+ M src/Laqeetha.Web/Controllers/Api/ClaimsController.cs
+ M src/Laqeetha.Web/DataAccess/Repositories/FoundItemRepository.cs
+ M src/Laqeetha.Web/DataAccess/Repositories/Interfaces/IFoundItemRepository.cs
+ M tests/Laqeetha.Tests/Integration/ItemRowLockSession.cs
+ M tests/Laqeetha.Tests/Integration/ItemRowLockTests.cs
+ M tests/Laqeetha.Tests/Unit/ClaimServiceMyClaimsTests.cs
+ M tests/Laqeetha.Tests/Unit/ClaimServiceReviewTests.cs
+ M tests/Laqeetha.Tests/Unit/ClaimServiceSubmitTests.cs
+?? tests/Laqeetha.Tests/Integration/ApproveClaimTests.cs
+?? tests/Laqeetha.Tests/Integration/TestNotifications.cs
+?? tests/Laqeetha.Tests/Unit/ClaimServiceApproveTests.cs

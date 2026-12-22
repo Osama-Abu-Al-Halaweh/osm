@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<h1>Notifications</h1>
+
+@* notifications.js reads the notifications (EP-23) and marks them as read (EP-25). *@
+<div id="notifications-page">
+    <p data-form-message hidden></p>
+
+    <p id="loading">Loading your notifications...</p>
+
+    <p id="unread-summary"></p>
+
+    <ul id="notifications-list" class="notification-list" hidden></ul>
+
+    <p id="notifications-empty" class="empty-state" hidden>You have no notifications yet.</p>
+</div>
+
+@section Scripts {
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
+}
