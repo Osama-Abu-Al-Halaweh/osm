@@ -1,4 +1,4 @@
-# CI (NFR-10): on every push and every pull request, build the solution and run all tests.
+# CI (NFR-10): on every push and every pull request, check the code format, build the solution and run all tests.
 # The integration tests need SQL Server, so the job starts a SQL Server service container.
 name: CI
 
@@ -38,6 +38,11 @@ jobs:
 
       - name: Restore
         run: dotnet restore Laqeetha.slnx
+
+      # Fails if a C# file does not follow .editorconfig. The EF Core migrations are generated code, so they are excluded.
+      # To fix the files on your PC, run the same command without --verify-no-changes.
+      - name: Check code format
+        run: dotnet format Laqeetha.slnx --verify-no-changes --no-restore --exclude src/Laqeetha.Web/DataAccess/Migrations
 
       - name: Build
         run: dotnet build Laqeetha.slnx --no-restore

@@ -1,0 +1,17 @@
+# Code style of the project. "dotnet format" and the editors read this file.
+# There is no end_of_line rule on purpose: Windows uses CRLF and the CI server (Linux) uses LF.
+root = true
+
+[*]
+indent_style = space
+insert_final_newline = true
+
+[*.cs]
+indent_size = 4
+trim_trailing_whitespace = true
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_new_line_before_open_brace = all
+dotnet_sort_system_directives_first = true
+
+[*.{json,yml}]
+indent_size = 2
