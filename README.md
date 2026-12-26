@@ -4,8 +4,11 @@
 
 Course: Software Engineering Laboratory · Track B: Web Application
 
-> **Current status: Phase 2 (Requirements, Design, and Repository Setup).**
-> Nothing is implemented yet. The repository contains the planned folder structure and documentation only.
+**Live application: https://laqeetha.onrender.com**
+(free hosting: after 15 minutes without visitors, the first page takes about one minute)
+
+> **Current status: Phase 4 (deployment and final defense), in progress.**
+> The application is implemented, tested and deployed.
 
 ## Purpose
 
@@ -22,21 +25,33 @@ Laqeetha is a simplified laboratory prototype that replaces these channels with 
 
 There is no Administrator role.
 
+## What is implemented
+
+- **Accounts:** registration for both roles, login with a secure cookie, logout, 30-minute inactivity limit, role-based access.
+- **Lost Reports:** a Student creates, edits, deletes and resolves their own reports. Officers read all reports.
+- **Found Items:** Officers add, edit and delete items. Students search the available items by keyword, location and date.
+- **Claims:** a Student claims an item with proof details. An Officer approves or rejects. An approval reserves the item and closes the other pending claims.
+- **Handover:** the Officer confirms the identity of the student and records the handover.
+- **Notifications:** a Student is notified when a claim is approved, rejected or closed.
+- **API:** 26 endpoints under `/api/...`, used by all pages.
+
 ## Technology Stack
 
 | Area | Technology | Status |
 |---|---|---|
-| Language and framework | C#, ASP.NET Core MVC | Approved |
-| Database | SQL Server | Approved |
-| ORM | Entity Framework Core | Approved |
-| User store | ASP.NET Core Identity (roles: Student, SecurityOfficer) | Approved |
-| Authentication | ASP.NET Core Cookie Authentication | Approved |
-| Frontend | Razor Views with the JavaScript Fetch API calling `/api/...` | Approved |
-| Design patterns | Repository, Factory | Planned |
-| Containerization | Docker Compose (Phase 3), multi-stage Dockerfile (Phase 4) | Planned |
-| CI/CD | GitHub Actions | CI (build + tests) in use; deployment planned (Phase 4) |
+| Language and framework | C#, ASP.NET Core MVC on .NET 10 | In use |
+| Database | SQL Server | In use |
+| ORM | Entity Framework Core (code-first migrations) | In use |
+| User store | ASP.NET Core Identity (roles: Student, SecurityOfficer) | In use |
+| Authentication | ASP.NET Core Cookie Authentication | In use |
+| Frontend | Razor Views with the JavaScript Fetch API calling `/api/...` | In use |
+| Design patterns | Repository, Factory ([docs/patterns.md](docs/patterns.md)) | In use |
+| Tests | xUnit, Moq, Microsoft.AspNetCore.Mvc.Testing | In use |
+| Containers | Multi-stage Dockerfile, Docker Compose for local development | In use |
+| CI/CD | GitHub Actions: format check, build, tests, deployment | In use |
+| Hosting | Render (application) and MonsterASP.NET (SQL Server) | In use |
 
-## Architecture (planned)
+## Architecture
 
 A single deployable ASP.NET Core application organized as a layered architecture:
 
@@ -45,32 +60,35 @@ A single deployable ASP.NET Core application organized as a layered architecture
 - **Data Access:** EF Core `DbContext` and repositories
 - **Database:** SQL Server
 
-The full design is in `docs/`.
+Each layer uses only the layer below it.
 
 ## Repository Structure
 
 ```
-docs/       SRS, diagrams, API specification, Jira screenshots
-src/        Laqeetha.Web (the web application)
-tests/      Unit and integration tests
+.github/workflows/    CI and deployment
+docs/                 API documentation, patterns, decisions, deployment, verification results
+src/Laqeetha.Web/     The web application
+tests/Laqeetha.Tests/ Unit and integration tests
 ```
 
 ## Documentation
 
-- SRS: `docs/srs/`
-- Diagrams: `docs/diagrams/`
-- API specification: `docs/api/`
-- Jira board: https://osamahalaweh0.atlassian.net/jira/software/projects/LAQ/boards/1?filter=&groupBy=none
-- Jira Project Key: `LAQ`
+| Document | Content |
+|---|---|
+| [docs/api/README.md](docs/api/README.md) | API documentation: a Postman collection with all 26 endpoints and a walkthrough |
+| [docs/deployment.md](docs/deployment.md) | How the live application is set up, deployed, checked and rolled back |
+| [docs/decisions/hosting.md](docs/decisions/hosting.md) | Why these hosting services were chosen |
+| [docs/patterns.md](docs/patterns.md) | The Repository and Factory patterns |
+| [docs/verification/tt-20-results.md](docs/verification/tt-20-results.md) | Verification: search time, browsers, live site, tests for every Business Rule |
+| [docs/verification/tt-23-results.md](docs/verification/tt-23-results.md) | Verification: access matrix, plain text input, usability |
 
-## Getting Started
+Jira board: https://osamahalaweh0.atlassian.net/jira/software/projects/LAQ/boards/1 (project key `LAQ`)
 
-Prerequisites for development:
-- Git
-- .NET 10 SDK 
-- Docker (Phase 3)
+## Run it on your PC
 
-### Run everything with Docker Compose (recommended)
+You need Git and Docker. For development without Docker you also need the .NET 10 SDK and a SQL Server.
+
+### With Docker Compose (recommended)
 
 Docker Compose starts two containers: `web` (the application) and `db` (SQL Server 2022 Developer edition, data kept in a named volume).
 
@@ -88,13 +106,15 @@ Docker Compose starts two containers: `web` (the application) and `db` (SQL Serv
    docker compose up --build
    ```
 
-   The web container waits until SQL Server is healthy, then applies the migrations and adds the sample data (Development environment only).
+   The web container waits until SQL Server is healthy, then applies the migrations and adds the sample found items (Development environment only).
 
 3. Open http://localhost:8080
 
+To register a Security Officer, use one of the sample Employee Numbers `EMP1001` to `EMP1004`. Each number works once.
+
 Stop with `Ctrl+C` (or `docker compose down`). `docker compose down -v` also deletes the database volume.
 
-### Create the database with a local SQL Server
+### Without Docker
 
 1. Install the EF Core command-line tool (once):
 
@@ -122,9 +142,9 @@ Stop with `Ctrl+C` (or `docker compose down`). `docker compose down -v` also del
    dotnet ef database update
    ```
 
-   The migration also inserts the roles (`Student`, `SecurityOfficer`) and sample authorized Employee Numbers.
+   The migrations also insert the roles (`Student`, `SecurityOfficer`) and the sample Employee Numbers.
 
-4. Run the application:
+4. Run the application, and open the address that it prints:
 
    ```
    dotnet run
@@ -132,14 +152,36 @@ Stop with `Ctrl+C` (or `docker compose down`). `docker compose down -v` also del
 
    In the Development environment the application also applies any missing migrations on startup and adds sample found items (only when the table is empty).
 
-## CI: tests must pass before merging into main (NFR-10)
+## Tests
 
-The GitHub Actions workflow `.github/workflows/ci.yml` runs on every push and every pull request:
-checkout, set up .NET 10, `dotnet restore`, `dotnet build --no-restore` and `dotnet test --no-build`.
-The integration tests use a SQL Server 2022 service container inside the CI job (throwaway password, not a real secret).
-There is no linter and no deployment step yet (Phase 4).
+540 automated tests: unit tests with mocked repositories, and integration tests that run the whole application with a real SQL Server.
 
-A pull request may be merged into `main` only when the CI check is green.
+The integration tests need a SQL Server and their own database. The database name must contain `Test`, because the tests delete data.
+With the `db` container, in PowerShell:
+
+```
+docker compose up -d db
+$env:ConnectionStrings__TestConnection = "Server=localhost,1433;Database=LaqeethaTestDb;User Id=sa;Password=<your password>;TrustServerCertificate=True"
+dotnet test
+```
+
+Code format check (the same as in CI). Without `--verify-no-changes` it fixes the files:
+
+```
+dotnet format Laqeetha.slnx --verify-no-changes --exclude src/Laqeetha.Web/DataAccess/Migrations
+```
+
+## CI and CD
+
+The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+| Event | What runs |
+|---|---|
+| Every push and every Pull Request | Job `build-and-test`: restore, code format check, build, and all tests with a SQL Server 2022 service container |
+| Merge to `main` | `build-and-test`, then the job `deploy`: it deploys this commit to Render and waits until https://laqeetha.onrender.com/health shows it |
+
+A Pull Request may be merged into `main` only when `build-and-test` is green (NFR-10). If a test fails, nothing is deployed.
+The password in the workflow is a throwaway value for the CI container. The real secrets are stored in GitHub and Render, never in the repository.
 
 ## Team Workflow
 
@@ -162,7 +204,7 @@ A pull request may be merged into `main` only when the CI check is green.
 
 | Phase | Focus | Status |
 |---|---|---|
-| 1 | Project proposal | Approved |
-| 2 | SRS, GitHub, Jira setup | In progress |
-| 3 | Implementation, design patterns, tests, local Docker | Planned |
-| 4 | CI/CD, cloud deployment, API documentation, final defense | Planned |
+| 1 | Project proposal | Done |
+| 2 | SRS, GitHub, Jira setup | Done |
+| 3 | Implementation, design patterns, tests, local Docker | Done |
+| 4 | CI/CD, cloud deployment, API documentation, final defense | In progress |
