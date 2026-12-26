@@ -133,6 +133,50 @@ public class RegisterOfficerTests : IntegrationTestBase
         Assert.True(error.Errors!.ContainsKey("password"));
     }
 
+    // LAQ-81: the email is also the user name, and Identity allows only some characters in it.
+    [Theory]
+    [InlineData("o'brien@ppu.edu")]
+    [InlineData("<script>alert(1)</script>@ppu.edu")]
+    [InlineData("عمر@ppu.edu")]
+    public async Task EmailWithCharactersNotAllowed_Returns400OnEmail_AndTheEmployeeNumberStaysFree(string email)
+    {
+        var client = AuthenticationHelper.CreateClient(Factory);
+
+        var response = await AntiforgeryHelper.PostJsonAsync(client, Url, ValidRequest("EMP1001", email));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await ApiErrorReader.ReadAsync(response);
+        Assert.Equal("VALIDATION_FAILED", error.Code);
+        Assert.Equal(new[] { "email" }, error.Errors!.Keys);
+        Assert.Equal(new[] { "The email can only contain English letters, digits and - . _ @ +." }, error.Errors["email"]);
+
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LaqeethaDbContext>();
+            Assert.False(await db.Users.AnyAsync());
+            Assert.False((await db.AuthorizedOfficers.SingleAsync(a => a.EmployeeNumber == "EMP1001")).IsRegistered);
+        }
+
+        // The same Employee Number still works with a normal email.
+        var second = await AntiforgeryHelper.PostJsonAsync(client, Url, ValidRequest("EMP1001"));
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+    }
+
+    [Fact]
+    public async Task BadEmailAndBadPassword_Returns400_WithBothFieldErrors_BeforeTheEmployeeNumberCheck()
+    {
+        var client = AuthenticationHelper.CreateClient(Factory);
+        var request = ValidRequest("EMP9999", "o'brien@ppu.edu");   // unknown number: it is checked later
+        request["password"] = "12345678";                           // no letter
+
+        var response = await AntiforgeryHelper.PostJsonAsync(client, Url, request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await ApiErrorReader.ReadAsync(response);
+        Assert.Equal("VALIDATION_FAILED", error.Code);
+        Assert.Equal(new[] { "email", "password" }, error.Errors!.Keys.Order());
+    }
+
     [Fact]
     public async Task LoggedInCaller_Returns403Forbidden()
     {

@@ -15,6 +15,9 @@ public class AuthService : IAuthService
     // One generic message for a wrong email AND a wrong password (never say which one was wrong).
     public const string InvalidCredentialsMessage = "The email or password is incorrect.";
 
+    // Shown next to the Email field. It lists the characters of Identity's default AllowedUserNameCharacters.
+    public const string InvalidEmailCharactersMessage = "The email can only contain English letters, digits and - . _ @ +.";
+
     private readonly UserManager<User> _userManager;
     private readonly SignInManager<User> _signInManager;
     private readonly IAuthorizedOfficerRepository _authorizedOfficers;
@@ -44,8 +47,8 @@ public class AuthService : IAuthService
             EmployeeNumber = null
         };
 
-        // 1. Validation: the password policy -> 400 VALIDATION_FAILED.
-        await ValidatePasswordAsync(user, request.Password);
+        // 1. Validation: the email characters and the password policy -> 400 VALIDATION_FAILED.
+        await ValidateEmailAndPasswordAsync(user, request.Password);
 
         // 2. Business rule: Student ID and email must be unique -> 409 DUPLICATE_VALUE on each duplicate field.
         var duplicates = new Dictionary<string, string[]>();
@@ -85,8 +88,8 @@ public class AuthService : IAuthService
             EmployeeNumber = request.EmployeeNumber
         };
 
-        // 1. Validation: the password policy -> 400 VALIDATION_FAILED.
-        await ValidatePasswordAsync(user, request.Password);
+        // 1. Validation: the email characters and the password policy -> 400 VALIDATION_FAILED.
+        await ValidateEmailAndPasswordAsync(user, request.Password);
 
         // 2. BR-01: the Employee Number must exist in AuthorizedOfficer AND not be registered yet.
         //    Both failures give the SAME response, so nobody can find out which numbers exist.
@@ -147,9 +150,19 @@ public class AuthService : IAuthService
         return _signInManager.SignOutAsync();
     }
 
-    // Runs the password validators configured in Identity (length 8 + a letter and a digit).
-    private async Task ValidatePasswordAsync(User user, string password)
+    // Checks the email and the password together, so the user sees both messages at once.
+    private async Task ValidateEmailAndPasswordAsync(User user, string password)
     {
+        var errors = new Dictionary<string, string[]>();
+
+        // The email is also the user name, and Identity accepts only some characters in a user name.
+        var allowedCharacters = _userManager.Options.User.AllowedUserNameCharacters;
+        if (user.Email!.Any(character => !allowedCharacters.Contains(character)))
+        {
+            errors["email"] = new[] { InvalidEmailCharactersMessage };
+        }
+
+        // The password validators configured in Identity (length 8 + a letter and a digit).
         var messages = new List<string>();
         foreach (var validator in _userManager.PasswordValidators)
         {
@@ -159,9 +172,13 @@ public class AuthService : IAuthService
 
         if (messages.Count > 0)
         {
+            errors["password"] = messages.ToArray();
+        }
+
+        if (errors.Count > 0)
+        {
             throw new BusinessRuleException(ErrorCodes.ValidationFailed,
-                "Some fields are not valid. Please check them and try again.",
-                new Dictionary<string, string[]> { ["password"] = messages.ToArray() });
+                "Some fields are not valid. Please check them and try again.", errors);
         }
     }
 

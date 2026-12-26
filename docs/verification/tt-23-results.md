@@ -7,7 +7,7 @@ Checks for the access matrix (FR-05), NFR-04 (plain text only) and NFR-06 (3-cli
 | Area | Result |
 |---|---|
 | Access matrix EP-01 to EP-26 (FR-05) | Passed. Every endpoint has its 401 and 403 tests where they apply. A new test checks that the application has exactly these 26 API endpoints with their access rules. |
-| NFR-04 SQL text and script text | Passed for every text field, the search and the login. **One check failed**: an email with characters that are not allowed in a user name gives 500 on registration (see "Tickets to raise"). |
+| NFR-04 SQL text and script text | Passed for every text field, the search and the login. **One check failed**: an email with characters that are not allowed in a user name gives 500 on registration (see "Tickets to raise"). Fixed later in LAQ-81. |
 | NFR-04 pages | Passed. No page inserts API data as HTML, and the stored texts show as plain text for both roles. |
 | NFR-06 3-click reach | Passed. Every main operation is reachable in 1 to 3 clicks. |
 | NFR-06 validation messages | Passed. Every message is next to its field in plain language. |
@@ -70,6 +70,7 @@ The two values: `' OR 1=1 --` and `<script>alert(1)</script>`. "Exactly" means t
 | Registration: Employee Number | The SQL text gives the normal 400 REGISTRATION_REJECTED with the generic message (EmployeeNumber_SqlText_GetsRegistrationRejected_AndNoUserIsCreated). The script text gives 400 VALIDATION_FAILED on employeeNumber (EmployeeNumber_ScriptText_Gets400OnEmployeeNumber_AndNoUserIsCreated). No user is created and no Employee Number is marked as registered | Passed |
 | Registration: Email with the two values | Neither value has an @: 400 VALIDATION_FAILED on email, no user created, on EP-01 and EP-02 (PlainTextInputTests.Email_SqlOrScriptText_Gets400OnEmail_AndNoUserIsCreated) | Passed |
 | Registration: Email `o'brien@ppu.edu` and `<script>alert(1)</script>@ppu.edu` | Sent to EP-01 and EP-02 of the running application (EP-02 with an unused authorized Employee Number). Both emails pass the email format check, but the user name check refuses them. All four requests returned **500** `{"code":"INTERNAL_ERROR","message":"Something went wrong. Please try again later.","errors":null}`. The server log shows `InvalidOperationException: Creating the user failed: InvalidUserName`. No user was created and the Employee Number stayed not registered. Expected: 400 VALIDATION_FAILED on email. No automated test was added for this case. | **Failed** (ticket below) |
+| Registration: the same emails, after the fix | **Fixed in LAQ-81.** The row above is kept as history. Both emails, and an email with Arabic letters, now give 400 VALIDATION_FAILED on email, on EP-01 and EP-02. The message is "The email can only contain English letters, digits and - . _ @ +.". No user is created and the Employee Number stays not registered. New tests: RegisterStudentTests.EmailWithCharactersNotAllowed_Returns400OnEmail_AndNoUserIsCreated, RegisterStudentTests.BadEmailAndBadPassword_Returns400_WithBothFieldErrors, RegisterOfficerTests.EmailWithCharactersNotAllowed_Returns400OnEmail_AndTheEmployeeNumberStaysFree and RegisterOfficerTests.BadEmailAndBadPassword_Returns400_WithBothFieldErrors_BeforeTheEmployeeNumberCheck | Passed |
 | Found item search | SqlInjectionTests.Search_WithSqlText_ReturnsNoItems_AndChangesNothing: `' OR 1=1 --` as keyword and as location returns no item, for an officer and a Student. The table list, the row count of every table and every found item are the same before and after | Passed |
 | Login | SqlInjectionTests.Login_WithSqlTextAsEmail_Gets401_AndNoOneIsLoggedIn: `' OR 1=1 --` and `student@test.ppu.edu' OR 1=1 --` as the email with a real password: 401 INVALID_CREDENTIALS, no authentication cookie, the next protected call gets 401 | Passed |
 
@@ -118,6 +119,8 @@ Notes:
 ## Tickets to raise
 
 ### Registration returns 500 for emails with characters not allowed in user names
+
+**Status: fixed in LAQ-81** (the test names are in the NFR-04 table). The original description is kept below as history.
 
 - **Description:** EP-01 (POST /api/auth/register/student) and EP-02 (POST /api/auth/register/officer) accept `o'brien@ppu.edu` and `<script>alert(1)</script>@ppu.edu`, because both pass the `[EmailAddress]` check. The user name is the email, and ASP.NET Core Identity refuses these characters in a user name (default `AllowedUserNameCharacters`). `CreateUserWithRoleAsync` then throws `InvalidOperationException` ("Creating the user failed: InvalidUserName"), which is returned as 500 INTERNAL_ERROR. Nothing is saved (no user, Employee Number not marked as registered), but the user sees a general error instead of a message next to the Email field.
 - **Expected:** 400 VALIDATION_FAILED with a plain-language message on `email` (for example "The email can only contain letters, digits and - . _ @ +."), nothing saved, on both endpoints.
