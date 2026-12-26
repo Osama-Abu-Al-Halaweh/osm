@@ -1,0 +1,47 @@
+# MANUAL BROWSER CHECK (Sprint 8a, LAQ-81). It runs the site from
+# your Laqeetha folder inside the .NET SDK container (never
+# dotnet run on Windows).
+# Database: LaqeethaSprint8DemoDb (never LaqeethaDb).
+# Run the lines ONE BY ONE. Never use &&.
+$D = [Environment]::GetFolderPath("Desktop")
+if (-not (Test-Path "$D\osm")) { $D = "$HOME\OneDrive\Desktop" }
+$LAQ = "$D\Laqeetha"
+cd $LAQ
+docker compose up -d db
+# Run the next line again until db shows (healthy):
+docker compose ps
+$F = Get-Content "$LAQ\.env"
+$F = $F | Where-Object { $_ -like "MSSQL_SA_PASSWORD=*" }
+$PW = ($F -replace "^MSSQL_SA_PASSWORD=", "").Trim()
+$CS = "Server=db,1433;Database=LaqeethaSprint8DemoDb;"
+$CS += "User Id=sa;Password=$PW;TrustServerCertificate=True"
+$env:ConnectionStrings__DefaultConnection = $CS
+$R = 'docker run -d --rm --name laqeetha-demo'
+$R += ' --network laqeetha_default -p 5297:8080'
+$R += ' -v "${PWD}:/repo:ro"'
+$R += ' -v laqeetha-nuget:/root/.nuget/packages'
+$R += ' -e ConnectionStrings__DefaultConnection'
+$R += ' -e ASPNETCORE_ENVIRONMENT=Development'
+$R += ' -e ASPNETCORE_URLS=http://+:8080'
+$R += ' mcr.microsoft.com/dotnet/sdk:10.0 sh -c'
+$R += ' "mkdir /w && cd /repo && tar --exclude=bin'
+$R += ' --exclude=obj --exclude=.git -cf - . |'
+$R += ' tar -xf - -C /w && cd /w &&'
+$R += ' dotnet run --project src/Laqeetha.Web --no-launch-profile"'
+Invoke-Expression $R
+# Run the next line again (wait 1-2 minutes the first time)
+# until it shows: Application started. Press Ctrl+C to shut down.
+# (Do NOT press Ctrl+C: docker stop below stops the site.)
+docker logs --tail 5 laqeetha-demo
+# Open http://localhost:5297/Account/Register
+# Student form: First Name Sean, Last Name O'Brien,
+# Student ID S8101, Email o'brien@ppu.edu, Password Pass1234.
+# The message must appear under the Email field:
+# The email can only contain English letters, digits
+# and - . _ @ +.
+# At the end, stop the site and SQL Server (never add -v):
+docker stop laqeetha-demo
+docker compose down
+# If your Laqeetha folder has another name, run: docker network ls
+# then use the name that ends in _default instead of
+# laqeetha_default in the second $R line.

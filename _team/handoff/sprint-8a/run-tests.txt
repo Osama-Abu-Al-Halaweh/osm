@@ -1,0 +1,72 @@
+# RUN THE TESTS (Sprint 8a)
+# Copy from this file only (Notepad, Word Wrap OFF), never from
+# the PDF. Run the lines ONE BY ONE. Never use &&.
+#
+# Your test command is saved in my-tests.txt on your Desktop
+# (next to the osm folder). The file from Sprint 4 still works:
+# you do NOT need to make it again on the same PC.
+#
+# EVERY TIME (each steps.txt already has these lines):
+$D = [Environment]::GetFolderPath("Desktop")
+if (-not (Test-Path "$D\osm")) { $D = "$HOME\OneDrive\Desktop" }
+$LAQ = "$D\Laqeetha"
+$MYTESTS = "$D\my-tests.txt"
+# Must print True (if it prints False, do PART 1 below once):
+Test-Path $MYTESTS
+cd $LAQ
+docker compose up -d db
+# Run the next line again until db shows (healthy):
+docker compose ps
+Invoke-Expression (Get-Content $MYTESTS -Raw)
+# Success: Passed!  - Failed: 0, and the number of your ticket:
+#   LAQ-80: Passed: 519
+#   LAQ-81: Passed: 527
+#   LAQ-82: Passed: 529
+#   LAQ-72: Passed: 532
+#   LAQ-75: Passed: 532
+# If that line fails: notepad $MYTESTS, copy its ONE line,
+# paste it into PowerShell and press Enter.
+docker compose down
+#
+# PART 0 - ONLY on a new PC without the osm and Laqeetha folders.
+# In Notepad, replace the placeholder password in BOTH lines,
+# save and close. Then do PART 1. Never commit the .env file.
+cd ([Environment]::GetFolderPath("Desktop"))
+git clone https://github.com/Osama-Abu-Al-Halaweh/osm.git
+git clone https://github.com/Osama-Abu-Al-Halaweh/Laqeetha.git
+cd Laqeetha
+Copy-Item .env.example .env
+notepad .env
+#
+# PART 1 - ONLY if my-tests.txt is missing, or you changed the
+# password in Laqeetha\.env. It reads the password from .env,
+# so you never type it. Never commit or share my-tests.txt.
+$D = [Environment]::GetFolderPath("Desktop")
+if (-not (Test-Path "$D\osm")) { $D = "$HOME\OneDrive\Desktop" }
+$LAQ = "$D\Laqeetha"
+$MYTESTS = "$D\my-tests.txt"
+$F = Get-Content "$LAQ\.env"
+$F = $F | Where-Object { $_ -like "MSSQL_SA_PASSWORD=*" }
+$PW = ($F -replace "^MSSQL_SA_PASSWORD=", "").Trim()
+# Must print True (False = no password in Laqeetha\.env: ask):
+$PW.Length -gt 0
+$L = 'docker run --rm --network laqeetha_default'
+$L += ' -v "${PWD}:/repo:ro"'
+$L += ' -v laqeetha-nuget:/root/.nuget/packages'
+$L += ' -e ''ConnectionStrings__TestConnection='
+$L += 'Server=db,1433;Database=LaqeethaTestDb;'
+$L += 'User Id=sa;Password=PASSWORD_HERE;'
+$L += 'TrustServerCertificate=True'''
+$L += ' mcr.microsoft.com/dotnet/sdk:10.0 sh -c'
+$L += ' "mkdir /w && cd /repo && tar --exclude=bin'
+$L += ' --exclude=obj --exclude=.git -cf - . |'
+$L += ' tar -xf - -C /w && cd /w &&'
+$L += ' dotnet test Laqeetha.slnx"'
+$PW2 = $PW.Replace("'", "''")
+$OUT = $L.Replace("PASSWORD_HERE", $PW2)
+$OUT | Set-Content -Path $MYTESTS -Encoding ascii
+# Must print True:
+Test-Path $MYTESTS
+# If your Laqeetha folder has another name, run: docker network ls
+# then use the name that ends in _default instead of
+# laqeetha_default in the first $L line, and run PART 1 again.

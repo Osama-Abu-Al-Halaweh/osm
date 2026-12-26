@@ -1,0 +1,6 @@
+ M .env.example
+ M src/Laqeetha.Web/.dockerignore
+ M src/Laqeetha.Web/Dockerfile
+ M src/Laqeetha.Web/Program.cs
+ M src/Laqeetha.Web/appsettings.json
+?? tests/Laqeetha.Tests/Integration/MigrateOnStartupTests.cs

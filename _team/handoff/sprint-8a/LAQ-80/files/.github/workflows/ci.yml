@@ -1,0 +1,54 @@
+# CI (NFR-10): on every push and every pull request, check the code format, build the solution and run all tests.
+# The integration tests need SQL Server, so the job starts a SQL Server service container.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Throwaway password, used only inside this CI job (not a real secret).
+          MSSQL_SA_PASSWORD: "CiOnly_Passw0rd2026"
+        ports:
+          - 1433:1433
+        # The job waits until SQL Server answers a simple query.
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P CiOnly_Passw0rd2026 -C -b -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore Laqeetha.slnx
+
+      # Fails if a C# file does not follow .editorconfig. The EF Core migrations are generated code, so they are excluded.
+      # To fix the files on your PC, run the same command without --verify-no-changes.
+      - name: Check code format
+        run: dotnet format Laqeetha.slnx --verify-no-changes --no-restore --exclude src/Laqeetha.Web/DataAccess/Migrations
+
+      - name: Build
+        run: dotnet build Laqeetha.slnx --no-restore
+
+      - name: Test
+        run: dotnet test Laqeetha.slnx --no-build
+        env:
+          # The test database name must contain "Test" (checked by LaqeethaWebApplicationFactory).
+          ConnectionStrings__TestConnection: "Server=localhost,1433;Database=LaqeethaTestDb;User Id=sa;Password=CiOnly_Passw0rd2026;TrustServerCertificate=True"
