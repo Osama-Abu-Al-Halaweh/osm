@@ -5,7 +5,7 @@ Part B (later): LAQ-73 (CD), LAQ-74 (hosting), LAQ-76, LAQ-77, LAQ-78, LAQ-83 (R
 
 | Order | Jira | Ticket | Owner | Depends on | Branch (in Laqeetha) |
 |---|---|---|---|---|---|
-| 1 | LAQ-80 | Add code format check to CI | Mostafa | LAQ-22, LAQ-79 | `feature/LAQ-80-ci-format` |
+| 1 | LAQ-80 | Add code format check to CI | Omar | LAQ-22, LAQ-79 | `feature/LAQ-80-ci-format` |
 | 2 | LAQ-81 | Registration returns 500 for emails with characters not allowed in user names | Omar | LAQ-23, LAQ-24, LAQ-80 | `feature/LAQ-81-email-validation` |
 | 3 | LAQ-82 | Add an integration test for the full CRUD lifecycle | Omar | LAQ-31..LAQ-34, FR-12..FR-15, LAQ-80 | `feature/LAQ-82-crud-lifecycle-test` |
 | 4 | LAQ-72 | Production multi-stage Dockerfile and secrets via .env | Osama | LAQ-17, LAQ-80 | `feature/LAQ-72-production-docker` |
@@ -14,7 +14,7 @@ Part B (later): LAQ-73 (CD), LAQ-74 (hosting), LAQ-76, LAQ-77, LAQ-78, LAQ-83 (R
 Rules for every ticket: no new NuGet packages; `dotnet build` with 0 warnings and 0 errors; the format check of LAQ-80; all tests pass.
 Test baseline before this sprint: 519 passed, 0 failed.
 
-## LAQ-80 · Add code format check to CI — Mostafa
+## LAQ-80 · Add code format check to CI — Omar
 1. A small `.editorconfig` that matches the style the code already has. No line ending rule: the team works on Windows and CI runs on Linux.
 2. A step in `.github/workflows/ci.yml` after Restore: `dotnet format Laqeetha.slnx --verify-no-changes --no-restore`, without the EF Core migrations folder (generated code).
 3. Only the formatting changes that are needed to pass, no behaviour change.

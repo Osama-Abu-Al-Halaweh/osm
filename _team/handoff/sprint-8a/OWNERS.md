@@ -5,9 +5,9 @@ A file changed by several tickets lists all of them in order: each owner copies 
 
 | # | File | Change | Ticket(s) | Owner(s) |
 |---|---|---|---|---|
-| 1 | `.editorconfig` | Added | LAQ-80 | Mostafa |
-| 2 | `.github/workflows/ci.yml` | Modified | LAQ-80 | Mostafa |
-| 3 | `src/Laqeetha.Web/Controllers/Api/AntiforgeryErrorFilter.cs` | Modified | LAQ-80 | Mostafa |
+| 1 | `.editorconfig` | Added | LAQ-80 | Omar |
+| 2 | `.github/workflows/ci.yml` | Modified | LAQ-80 | Omar |
+| 3 | `src/Laqeetha.Web/Controllers/Api/AntiforgeryErrorFilter.cs` | Modified | LAQ-80 | Omar |
 | 4 | `docs/verification/tt-23-results.md` | Modified | LAQ-81 | Omar |
 | 5 | `src/Laqeetha.Web/Business/Services/AuthService.cs` | Modified | LAQ-81 | Omar |
 | 6 | `tests/Laqeetha.Tests/Integration/RegisterOfficerTests.cs` | Modified | LAQ-81 | Omar |
