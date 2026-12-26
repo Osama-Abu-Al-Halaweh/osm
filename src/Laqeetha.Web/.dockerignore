@@ -2,3 +2,7 @@ bin/
 obj/
 Dockerfile
 .dockerignore
+
+# Settings files with real passwords never enter the image.
+.env
+.env.*

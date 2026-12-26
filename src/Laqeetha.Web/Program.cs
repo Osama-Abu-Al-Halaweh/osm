@@ -141,13 +141,19 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
 var app = builder.Build();
 
-// Development only: create/update the database with the migrations, then add sample data.
-if (app.Environment.IsDevelopment())
+// Create/update the database with the migrations: always in Development, and in other environments
+// only when the setting Database:MigrateOnStartup is true (default false).
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<LaqeethaDbContext>();
     await db.Database.MigrateAsync();
-    await DevelopmentSeeder.SeedAsync(db);
+
+    // Sample data: Development only, never in production.
+    if (app.Environment.IsDevelopment())
+    {
+        await DevelopmentSeeder.SeedAsync(db);
+    }
 }
 
 // Outside Development: friendly error page, HSTS and HTTPS redirection.
