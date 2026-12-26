@@ -25,7 +25,7 @@ public class MigrateOnStartupTests : IntegrationTestBase
         {
             await using var application = CreateProductionApplication(connectionString, "true");
 
-            Assert.Equal(HttpStatusCode.OK, await GetHomePageAsync(application));
+            Assert.Equal(HttpStatusCode.OK, await GetStatusAsync(application, "/"));
 
             using var scope = application.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<LaqeethaDbContext>();
@@ -51,7 +51,9 @@ public class MigrateOnStartupTests : IntegrationTestBase
         {
             await using var application = CreateProductionApplication(connectionString, value);
 
-            Assert.Equal(HttpStatusCode.OK, await GetHomePageAsync(application));
+            // 503 from /health = the application is running and there is no database. (The home page needs
+            // the database: the keys of its anti-forgery token are stored there.)
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, await GetStatusAsync(application, "/health"));
             Assert.False(await DatabaseExistsAsync(connectionString));
         }
         finally
@@ -73,14 +75,14 @@ public class MigrateOnStartupTests : IntegrationTestBase
         });
     }
 
-    private static async Task<HttpStatusCode> GetHomePageAsync(WebApplicationFactory<Program> application)
+    private static async Task<HttpStatusCode> GetStatusAsync(WebApplicationFactory<Program> application, string path)
     {
         // HTTPS address, because the application redirects HTTP to HTTPS outside Development.
         var client = application.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
         });
-        return (await client.GetAsync("/")).StatusCode;
+        return (await client.GetAsync(path)).StatusCode;
     }
 
     // The same server as the other tests, with a separate database name (it still contains "Test").

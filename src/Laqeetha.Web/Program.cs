@@ -9,6 +9,8 @@ using Laqeetha.Web.DataAccess.Repositories.Interfaces;
 using Laqeetha.Web.DataAccess.Seed;
 using Laqeetha.Web.Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -46,6 +48,15 @@ builder.Services.AddSingleton(TimeProvider.System);
 // Database: SQL Server through EF Core.
 builder.Services.AddDbContext<LaqeethaDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Keys that protect the login cookie and the anti-forgery token: stored in the database, so users stay logged in
+// after a restart (the files of the server are lost). The fixed name lets every instance read the same cookies.
+builder.Services.AddDataProtection()
+    .SetApplicationName("Laqeetha")
+    .PersistKeysToDbContext<LaqeethaDbContext>();
+
+// GET /health asks the database for an answer (mapped below).
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 // Identity (users and roles stored by EF Core) with ONE cookie authentication scheme for pages and /api.
 builder.Services.AddIdentity<User, AppRole>(options =>
@@ -170,6 +181,17 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// GET /health, open to everyone: 200 when the database answers, 503 when it does not.
+// It returns only the status and the deployed commit (the host sets RENDER_GIT_COMMIT).
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    ResponseWriter = (context, report) => context.Response.WriteAsJsonAsync(new
+    {
+        status = report.Status.ToString(),
+        commit = app.Configuration["RENDER_GIT_COMMIT"] ?? "unknown"
+    })
+});
 
 // API controllers use attribute routes (/api/...).
 app.MapControllers();

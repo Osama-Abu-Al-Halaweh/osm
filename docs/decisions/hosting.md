@@ -1,6 +1,53 @@
-# Decision: Hosting for the demo (feasibility spike)
+# Decision: Hosting for the demo
 
-**Status:** Proposed · **Ticket:** LAQ-30 (TT-14) · **All prices and limits checked on 2026-12-20**
+**Status:** Accepted on 2026-12-26 · **Tickets:** LAQ-30 (comparison), LAQ-74 (final decision)
+
+## Final decision
+
+| Part | Where | Plan |
+|---|---|---|
+| Web application (Docker image) | **Render**, region Frankfurt: https://laqeetha.onrender.com | Free |
+| Database (SQL Server 2025) | **MonsterASP.NET**, EU (Germany) | Free |
+
+How it is set up and used: [docs/deployment.md](../deployment.md).
+
+### Why this is not the first recommendation
+
+On 2026-12-20 we recommended Azure for Students, and we did not recommend Render. Three facts changed the decision:
+
+1. **Azure for Students refused the account.** On 2026-12-26 the academic verification passed, but the last step answered
+   "You're not eligible for an Azure free account".
+2. **Render alone is not enough.** It has no SQL Server, and a SQL Server container needs at least 2 GB of memory. The free plan has 512 MB.
+3. **MonsterASP.NET alone is not enough for us.** It can host the application and the database, but on the free plan HTTPS
+   must be requested with a support ticket. Our login cookie is sent over HTTPS only, so we cannot depend on that.
+
+Together they work: Render gives HTTPS and runs our Docker image, and MonsterASP.NET gives a real SQL Server.
+The approved database engine did not change.
+
+### What we accept
+
+- The first request after 15 quiet minutes takes about one minute.
+- The application and the database are at two companies, so every query goes over the internet (encrypted).
+- There are no automatic backups and no availability guarantee. This is acceptable for a course demo, not for real use.
+
+### Limits checked on 2026-12-26 (official pages)
+
+| Limit | Source |
+|---|---|
+| Render free: 512 MB memory, 0.1 CPU, 750 hours per month, sleeps after 15 minutes without traffic, about one minute to wake up, local files are lost on every restart | https://render.com/docs/free |
+| MonsterASP.NET free: 1 database of 1 GB, SQL Server 2025, HTTPS on the free address only after a support ticket | https://www.monsterasp.net/ASP.NET-Freehosting/ |
+| MonsterASP.NET free: no daily backups | https://www.monsterasp.net/Pricing/ |
+| MonsterASP.NET databases: remote access is turned on in the control panel, a `.bak` backup can be downloaded by hand | https://www.monsterasp.net/MSSQL-Hosting/ |
+
+The MonsterASP.NET pages do not say what happens to a free account that is not used for a long time.
+
+---
+
+# History: the original comparison (feasibility spike)
+
+**Status at that time:** Proposed · **Ticket:** LAQ-30 (TT-14) · **All prices and limits checked on 2026-12-20**
+
+Everything below is kept as it was written on 2026-12-20. The final decision above replaces its recommendation.
 
 ## Question
 
