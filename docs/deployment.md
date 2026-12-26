@@ -54,9 +54,48 @@ Open https://laqeetha.onrender.com/health. No login is needed.
 
 The answer never contains error texts, server names or connection data.
 
-## Deploy again
+## The pipeline: from a Pull Request to the live site
 
-Render → Laqeetha → **Manual Deploy** → **Deploy latest commit**.
+The workflow is `.github/workflows/ci.yml`.
+
+```mermaid
+flowchart LR
+    PR[Pull Request] --> CI1[build-and-test]
+    CI1 -- green + review --> M[Merge to main]
+    M --> CI2[build-and-test]
+    CI2 -- green --> D[deploy]
+    D --> H[/health shows the new commit]
+```
+
+| Event | What runs |
+|---|---|
+| Push to a branch, or a Pull Request | `build-and-test` only: code format, build and all tests |
+| Merge to `main` | `build-and-test`, then `deploy` |
+
+The job `deploy`:
+
+1. calls the **deploy hook** of Render for exactly this commit (`ref=<commit>`). The hook is a secret URL, saved in
+   GitHub as `RENDER_DEPLOY_HOOK_URL`. The log shows only the HTTP status code;
+2. asks `/health` every 15 seconds until it answers 200 with this commit. After 20 minutes it fails.
+
+If the tests fail, nothing is deployed. If the new version does not start, Render keeps the old one, and the job turns red.
+
+Only one deployment runs at a time, and a running one is never cancelled. If two more merges arrive while it runs, GitHub
+keeps only the newest one waiting. The older one shows "cancelled", and its change is part of the newer commit.
+
+| Message in the job | What to do |
+|---|---|
+| `The secret RENDER_DEPLOY_HOOK_URL is missing` | The repository owner adds the secret (Settings → Secrets and variables → Actions), then **Re-run failed jobs** |
+| `Render did not accept the deployment (HTTP ...)` | 401 or 404: the hook was changed on Render, or the commit is not on GitHub. Update the secret |
+| `The live site does not run ... after 1200 seconds` | Open the deployment log on Render. Also check that `/health` answers 200 |
+
+If the hook URL is ever shown to someone, create a new one on the same page (Render → Laqeetha → Settings → Deploy Hook), then update the secret.
+
+Auto-Deploy stays **Off** on Render. Otherwise Render would deploy without waiting for the tests.
+
+## Deploy by hand
+
+Normally the pipeline does this. By hand: Render → Laqeetha → **Manual Deploy** → **Deploy latest commit**.
 When the deployment is finished, `/health` shows the last commit of `main`. The old version answers until the new one is ready.
 
 New migrations are applied when the new version starts. Before a deployment with a migration, download a backup of the
@@ -69,6 +108,8 @@ database from the MonsterASP.NET control panel.
 3. Fix the problem in a new Pull Request, and deploy again.
 
 - On the free plan Render keeps an old build for 7 days only. For an older version use **Manual Deploy** → **Deploy a specific commit**.
+- Another way: GitHub → **Actions** → the run of an older merge → re-run the job `deploy`. It deploys the commit of that run.
+- The next merge to `main` deploys the newest code again, so fix the problem before the next merge.
 - A rollback changes the application, **not the database**. Migrations stay applied. The version before the table
   `DataProtectionKeys` also works with it, because it ignores the extra table.
 - Versions before LAQ-74 have no `/health`: it answers 404.

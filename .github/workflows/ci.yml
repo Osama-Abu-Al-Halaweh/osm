@@ -1,5 +1,6 @@
 # CI (NFR-10): on every push and every pull request, check the code format, build the solution and run all tests.
 # The integration tests need SQL Server, so the job starts a SQL Server service container.
+# CD: after a merge to main, when all checks pass, the job "deploy" puts this commit on the live site.
 name: CI
 
 on:
@@ -52,3 +53,65 @@ jobs:
         env:
           # The test database name must contain "Test" (checked by LaqeethaWebApplicationFactory).
           ConnectionStrings__TestConnection: "Server=localhost,1433;Database=LaqeethaTestDb;User Id=sa;Password=CiOnly_Passw0rd2026;TrustServerCertificate=True"
+
+  deploy:
+    needs: build-and-test
+    # Only a push to main (a merged pull request) of this repository. Pull requests and copies never deploy.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Osama-Abu-Al-Halaweh/Laqeetha'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    # One deployment at a time. A running deployment is never cancelled: the next one waits.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    env:
+      COMMIT: ${{ github.sha }}
+
+    steps:
+      # The deploy hook is a secret URL of the hosting service. It is never printed, only the HTTP status code is.
+      - name: Start the deployment on Render
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::The secret RENDER_DEPLOY_HOOK_URL is missing. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+          # The hook URL already has a "?key=" part, so the commit is added with "&ref=".
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 60 \
+            --request POST "${DEPLOY_HOOK_URL}&ref=${COMMIT}" || true)
+
+          # 200 = the deployment started, 202 = it waits for another deployment.
+          if [ "$code" != "200" ] && [ "$code" != "202" ]; then
+            echo "::error::Render did not accept the deployment (HTTP $code). Check the deploy hook on Render."
+            exit 1
+          fi
+          echo "Render accepted the deployment of $COMMIT (HTTP $code)."
+
+      # The old version answers until the new one is ready, so wait until /health shows this commit.
+      - name: Wait until the live site runs this commit
+        env:
+          HEALTH_URL: https://laqeetha.onrender.com/health
+          TIME_LIMIT_SECONDS: 1200
+          WAIT_SECONDS: 15
+        run: |
+          deadline=$((SECONDS + TIME_LIMIT_SECONDS))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            code=$(curl --silent --output health.json --write-out '%{http_code}' --max-time 60 "$HEALTH_URL" || true)
+            live=$(jq --raw-output '.commit' health.json 2>/dev/null || true)
+            echo "HTTP $code, live commit: ${live:-none}"
+
+            if [ "$code" = "200" ] && [ "$live" = "$COMMIT" ]; then
+              echo "Deployed: the live site runs $COMMIT."
+              exit 0
+            fi
+
+            rm -f health.json
+            sleep "$WAIT_SECONDS"
+          done
+
+          echo "::error::The live site does not run $COMMIT after $TIME_LIMIT_SECONDS seconds. Read the deployment log on Render."
+          exit 1
