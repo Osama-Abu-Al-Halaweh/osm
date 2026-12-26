@@ -57,6 +57,29 @@ public class RegisterStudentTests : IntegrationTestBase
         Assert.Equal("Student", roleName);
     }
 
+    // BR-02: the role comes from the registration form that was used. Nobody can choose another role in the request,
+    // and no endpoint changes a role later (AccessMatrixCompletenessTests lists every endpoint).
+    [Fact]
+    public async Task RoleInTheRequest_IsIgnored_TheUserIsAStudent()
+    {
+        var client = AuthenticationHelper.CreateClient(Factory);
+        var request = ValidRequest();
+        request["role"] = "SecurityOfficer";
+        request["employeeNumber"] = "EMP1001";
+
+        var response = await AntiforgeryHelper.PostJsonAsync(client, Url, request);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<LaqeethaDbContext>();
+        var user = await db.Users.SingleAsync(u => u.Email == "sara@test.ppu.edu");
+        Assert.Null(user.EmployeeNumber);
+        var roleName = await db.UserRoles.Where(ur => ur.UserId == user.Id)
+            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name).SingleAsync();
+        Assert.Equal("Student", roleName);
+        Assert.False(await db.AuthorizedOfficers.AnyAsync(a => a.IsRegistered));
+    }
+
     [Theory]
     [InlineData("firstName")]
     [InlineData("lastName")]
